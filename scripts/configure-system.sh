@@ -403,6 +403,7 @@ if does_bin_exist 'gnome-shell'; then
 
     set_gsetting 'org.gnome.mutter' attach-modal-dialogs false
     set_gsetting 'org.gnome.mutter' center-new-windows true
+    set_gsetting 'org.gnome.mutter' check-alive-timeout 'uint32 15000'
 
     set_gsetting 'org.gnome.settings-daemon.plugins.housekeeping' free-size-gb-no-notify 2
     set_gsetting 'org.gnome.settings-daemon.plugins.color' night-light-enabled true

@@ -160,6 +160,9 @@ configure_gnome() {
     # Set enable attach modal dialogs
     gsettings set org.gnome.mutter attach-modal-dialogs true
 
+    # Set the unresponsive-application timeout to 15 seconds
+    gsettings set org.gnome.mutter check-alive-timeout 'uint32 15000'
+
     # Set enable dynamic workspaces
     gsettings set org.gnome.desktop.privacy dynamic-workspaces false
 
