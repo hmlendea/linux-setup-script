@@ -84,10 +84,19 @@ function package_manager_command() {
     local PACKAGE_MANAGER
     local PACKAGE_MANAGER_COMMAND
     local PACKAGE_MANAGER_FAMILY
+    local PACKAGE_NAME
 
     OPERATION="${1}"
 
-    if [[ "${OPERATION}" == 'autoremove' ]]; then
+    if [[ "${OPERATION}" == '-Q' ]]; then
+        if [[ $# -gt 1 ]]; then
+            OPERATION='test'
+        else
+            OPERATION='list'
+        fi
+
+        shift
+    elif [[ "${OPERATION}" == 'autoremove' ]]; then
         OPERATION='autoremove' && shift
     elif [[ "${OPERATION}" == 'info' ]] \
       || [[ "${OPERATION}" == '-Qi' ]]; then
@@ -96,13 +105,11 @@ function package_manager_command() {
       || [[ "${OPERATION}" == 'add' ]] \
       || [[ "${OPERATION}" == '-S' ]]; then
         OPERATION='install' && shift
-    elif [[ "${OPERATION}" == 'list' ]] \
-      || [[ "${OPERATION}" == '-Q' ]]; then
+    elif [[ "${OPERATION}" == 'list' ]]; then
         OPERATION='list' && shift
     elif [[ "${OPERATION}" == 'search' ]]; then
         OPERATION='search' && shift
-    elif [[ "${OPERATION}" == 'test' ]] \
-      || [[ "${OPERATION}" == '-Q' ]]; then
+    elif [[ "${OPERATION}" == 'test' ]]; then
         OPERATION='test' && shift
     elif [[ "${OPERATION}" == 'uninstall' ]] \
       || [[ "${OPERATION}" == 'del' ]] \
@@ -269,7 +276,7 @@ function package_manager_command() {
         if [[ "${PACKAGE_MANAGER_FAMILY}" == 'apk' ]]; then
             ${PACKAGE_MANAGER_COMMAND} info
         elif [[ "${PACKAGE_MANAGER_FAMILY}" == 'apt' ]]; then
-            ${PACKAGE_MANAGER_COMMAND} list --installed
+            dpkg-query -W -f='${binary:Package} ${Version}\n'
         elif [[ "${PACKAGE_MANAGER_FAMILY}" == 'pacman' ]]; then
             ${PACKAGE_MANAGER_COMMAND} -Q
         fi
@@ -284,7 +291,13 @@ function package_manager_command() {
         if [ "${PACKAGE_MANAGER_FAMILY}" = 'apk' ]; then
             ${PACKAGE_MANAGER_COMMAND} info -e "${@}" >/dev/null 2>&1
         elif [ "${PACKAGE_MANAGER_FAMILY}" = 'apt' ]; then
-            dpkg -s "${@}" >/dev/null 2>&1
+            for PACKAGE_NAME in "${@}"; do
+                if [ "$(dpkg-query -W -f='${Status}' "${PACKAGE_NAME}" 2>/dev/null)" != 'install ok installed' ]; then
+                    return 1
+                fi
+            done
+
+            return 0
         elif [ "${PACKAGE_MANAGER_FAMILY}" = 'pacman' ]; then
             ${PACKAGE_MANAGER_COMMAND} -Q "${@}" >/dev/null 2>&1
         fi
