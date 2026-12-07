@@ -67,7 +67,7 @@ fi
 ${IS_SSH} && alias poweroff="echo Surely you don\'t mean to do that on the remote machine! && echo If you do, use \'command poweroff\' instead."
 
 alias ls='ls -C --color=auto -h -Q --group-directories-first --format=horizontal'
-alias rm'rm -I'
+alias rm='rm -I'
 
 [ ! -f "${ROOT_USR_BIN}/sl" ] && alias sl=ls
 
