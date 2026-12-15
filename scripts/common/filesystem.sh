@@ -4,8 +4,8 @@
 SOURCE="${BASH_SOURCE[0]}"
 while [ -h "${SOURCE}" ]; do
   REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
-  SOURCE="$(readlink ${SOURCE})"
-  [[ "${SOURCE}" != /* ]] && SOURCE="${EXEDIR}/${SOURCE}"
+  SOURCE="$(readlink "${SOURCE}")"
+  [[ "${SOURCE}" != /* ]] && SOURCE="${REPO_DIR}/${SOURCE}"
 done
 REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
 REPO_DIR=$(realpath "${REPO_DIR}/../..")
@@ -35,7 +35,7 @@ REPO_SCRIPTS_COMMON_DIR="${REPO_SCRIPTS_DIR}/common"
 REPO_KEYBOARD_LAYOUTS_DIR="${REPO_RC_DIR}/keyboard-layouts"
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    source "${REPO_SCRIPTS_COMMON_DIR}/package-managements.sh"
+    source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
     source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 fi
 
@@ -70,7 +70,7 @@ ROOT_USR_LOCAL="${ROOT_USR}/local"
 ROOT_USR_LOCAL_BIN="${ROOT_USR_LOCAL}/bin"
 ROOT_USR_SHARE="${ROOT_USR}/share"
 ROOT_USR_SRC="${ROOT_USR}/src"
-ROOT_VAR="${ROOT}/var"
+ROOT_VAR="${ROOT_PATH}/var"
 ROOT_VAR_LIB="${ROOT_VAR}/lib"
 ROOT_VAR_LIB_FLATPAK="${ROOT_VAR_LIB}/flatpak"
 ROOT_VAR_LOG="${ROOT_VAR}/log"
