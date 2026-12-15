@@ -1,13 +1,10 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
+#!/bin/sh
 [ -n "${DISTRO_FAMILY:-}" ] && return
 
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
 
-function get_screen_width() {
+get_screen_width() {
     if [ "${DEVICE_MODEL:-}" = "Steam Deck" ]; then
         echo 1280
         return
@@ -16,7 +13,7 @@ function get_screen_width() {
         return
     fi
 
-    if [[ ${UID} -eq 0 ]]; then
+    if [ "${UID}" -eq 0 ]; then
         echo 0
         return
     fi
@@ -40,7 +37,7 @@ function get_screen_width() {
     fi
 }
 
-function get_screen_width_millimetres() {
+get_screen_width_millimetres() {
     if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'physical_' | head -n 1 | sed 's/.*physical_width: \([1-9][0-9]*\)\s*mm.*/\1/g'
@@ -60,12 +57,12 @@ function get_screen_width_millimetres() {
     fi
 }
 
-function get_screen_width_inches() {
+get_screen_width_inches() {
     local SCREEN_WIDTH_MM=$(get_screen_width_millimetres)
     awk 'BEGIN {print '${SCREEN_WIDTH_MM}'/10/2.54}'
 }
 
-function get_screen_height() {
+get_screen_height() {
     if [ "${DEVICE_MODEL:-}" = 'Steam Deck' ]; then
         echo 800
         return
@@ -74,7 +71,7 @@ function get_screen_height() {
         return
     fi
 
-    if [[ ${UID} -eq 0 ]]; then
+    if [ "${UID}" -eq 0 ]; then
         echo 0
         return
     fi
@@ -98,7 +95,7 @@ function get_screen_height() {
     fi
 }
 
-function get_screen_height_millimetres() {
+get_screen_height_millimetres() {
     if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'physical_' | head -n 1 | sed 's/.*physical_height: \([1-9][0-9]*\)\s*mm.*/\1/g'
@@ -118,7 +115,7 @@ function get_screen_height_millimetres() {
     fi
 }
 
-function get_screen_dpi() {
+get_screen_dpi() {
     if [ "${DEVICE_MODEL:-}" = 'Xiaomi Redmi Note 4X' ]; then
 	    echo 401
         return
@@ -147,7 +144,7 @@ function get_screen_dpi() {
     echo "${DPI}" | awk '{print int($1+0.5)}' # Round to nearest
 }
 
-function get_arch() {
+get_arch() {
     local ARCH=''
 
     if does_bin_exist 'uname'; then
@@ -168,7 +165,7 @@ function get_arch() {
     echo "${ARCH}"
 }
 
-function get_arch_family() {
+get_arch_family() {
     local ARCH=""
 
     if [ -n "${1}" ]; then
@@ -191,7 +188,7 @@ function get_arch_family() {
     echo "${ARCH_FAMILY}"
 }
 
-function get_device_model() {
+get_device_model() {
     if does_bin_exist 'systemctl'; then
         if systemctl list-units | grep -q argononeup \
         || systemctl list-units | grep -q argon-one-up \
@@ -224,12 +221,12 @@ function get_device_model() {
     fi
 }
 
-function is_raspberry_pi() {
-    [[ -f "${ROOT_PROC}/device-tree/model" ]] \
+is_raspberry_pi() {
+    [ -f "${ROOT_PROC}/device-tree/model" ] \
     && grep -aq 'Raspberry Pi' "${ROOT_PROC}/device-tree/model"
 }
 
-function get_os_language() {
+get_os_language() {
     local OS_LANGUAGE=""
 
     [ -f "${ROOT_ETC}/locale.conf" ] && OS_LANGUAGE=$(grep "^LANG=" "${ROOT_ETC}/locale.conf" | sed 's/^[^=]*=\([^.]*\).*/\1/g')
@@ -238,7 +235,7 @@ function get_os_language() {
     echo "${OS_LANGUAGE}"
 }
 
-function get_soc_name() {
+get_soc_name() {
     local SOC_MODEL=''
 
     if [ -z "${SOC_MODEL:-}" ] \
@@ -289,7 +286,7 @@ function get_soc_name() {
     echo "${SOC_MODEL:-}"
 }
 
-function get_soc_model() {
+get_soc_model() {
     if [ -n "${SOC_FAMILY:-}" ]; then
         get_soc_name | sed 's/'"${SOC_FAMILY:-}"'//g'
     else
@@ -297,7 +294,7 @@ function get_soc_model() {
     fi
 }
 
-function get_soc_family() {
+get_soc_family() {
     local VENDOR=""
     local SOC_NAME="$(get_soc_name)"
 
@@ -307,19 +304,19 @@ function get_soc_family() {
     echo "${VENDOR}"
 }
 
-function get_soc() {
+get_soc() {
     echo "$(get_soc_family) $(get_soc_name)" | sed 's/^\s*//g'
 }
 
-function get_cpu_model() {
+get_cpu_model() {
     local FAMILY="$(get_cpu_family)"
     local MODEL=""
 
-    [[ "${SOC_MODEL:-}" == "BCM2835" ]] && MODEL="ARM1176JZF-S"
-    [[ "${SOC_MODEL:-}" == "BCM2837" ]] && MODEL="Cortex-A53"
-    [[ "${SOC_MODEL:-}" == "BCM2711" ]] && MODEL="Cortex-A73"
-    [[ "${SOC_MODEL:-}" == "MSM8953" ]] && MODEL="Cortex-A53"
-    [[ "${SOC_MODEL:-}" == "SDM660" ]] && MODEL="Kryo 260"
+    [ "${SOC_MODEL:-}" = "BCM2835" ] && MODEL="ARM1176JZF-S"
+    [ "${SOC_MODEL:-}" = "BCM2837" ] && MODEL="Cortex-A53"
+    [ "${SOC_MODEL:-}" = "BCM2711" ] && MODEL="Cortex-A73"
+    [ "${SOC_MODEL:-}" = "MSM8953" ] && MODEL="Cortex-A53"
+    [ "${SOC_MODEL:-}" = "SDM660" ] && MODEL="Kryo 260"
 
     if [ -z "${MODEL}" ] \
     && [ -f "${ROOT_PROC}/cpuinfo" ]; then
@@ -375,7 +372,7 @@ function get_cpu_model() {
         -e 's/\(i[0-9]\)-\([0-9]\)/\1 \2/g'
 }
 
-function get_cpu_vendor_from_line() {
+get_cpu_vendor_from_line() {
     local CPU_LINE="${*}"
     local CPU_VENDOR=""
 
@@ -387,7 +384,7 @@ function get_cpu_vendor_from_line() {
     echo "${CPU_VENDOR}"
 }
 
-function get_cpu_family() {
+get_cpu_family() {
     local CPU_LINE=""
     local VENDOR=""
 
@@ -426,11 +423,11 @@ function get_cpu_family() {
     echo "${VENDOR}"
 }
 
-function get_cpu() {
+get_cpu() {
     echo "${CPU_FAMILY} ${CPU_MODEL}" | sed 's/^\s*//g'
 }
 
-function get_gpu_family() {
+get_gpu_family() {
     local VENDOR=""
 
     if does_bin_exist "lspci" && [ -e "${ROOT_PROC}/bus/pci" ]; then
@@ -440,7 +437,7 @@ function get_gpu_family() {
         echo "${VGA_LINE}" | grep -q "NVIDIA"   && VENDOR="Nvidia"
     fi
 
-    if [ -z "${VENDOR}" ] && [ "${ARCH_FAMILY}" == "arm" ]; then
+    if [ -z "${VENDOR}" ] && [ "${ARCH_FAMILY}" = "arm" ]; then
         VENDOR="${SOC_FAMILY:-}"
     fi
 
@@ -449,14 +446,14 @@ function get_gpu_family() {
     echo "${VENDOR}"
 }
 
-function get_gpu_model() {
+get_gpu_model() {
     local MODEL=""
 
-    [[ "${SOC_MODEL:-}" == "BCM2835" ]] && MODEL="VideoCore IV"
-    [[ "${SOC_MODEL:-}" == "BCM2837" ]] && MODEL="VideoCore IV"
-    [[ "${SOC_MODEL:-}" == "BCM2711" ]] && MODEL="VideoCore VI"
-    [[ "${SOC_MODEL:-}" == "MSM8953" ]] && MODEL="Adreno 506"
-    [[ "${SOC_MODEL:-}" == "SDM660" ]] && MODEL="Adreno 512"
+    [ "${SOC_MODEL:-}" = "BCM2835" ] && MODEL="VideoCore IV"
+    [ "${SOC_MODEL:-}" = "BCM2837" ] && MODEL="VideoCore IV"
+    [ "${SOC_MODEL:-}" = "BCM2711" ] && MODEL="VideoCore VI"
+    [ "${SOC_MODEL:-}" = "MSM8953" ] && MODEL="Adreno 506"
+    [ "${SOC_MODEL:-}" = "SDM660" ] && MODEL="Adreno 512"
 
     if [ -z "${MODEL}" ] \
     && does_bin_exist "lspci" \
@@ -478,18 +475,18 @@ function get_gpu_model() {
     fi
 
     if [ -z "${MODEL}" ] \
-    && [[ "${ARCH_FAMILY}" == "arm" ]]; then
+    && [ "${ARCH_FAMILY}" = "arm" ]; then
         MODEL="$(get_cpu_model)"
     fi
 
     echo "${MODEL}"
 }
 
-function get_gpu() {
+get_gpu() {
     echo "${GPU_FAMILY:-} ${GPU_MODEL:-}" | sed 's/^\s*//g'
 }
 
-function get_driver() {
+get_driver() {
     local COMPONENT="${*}"
 
     DRIVER=$(does_bin_exist "lspci" && lspci -k 2> /dev/null | \
@@ -504,7 +501,7 @@ function get_driver() {
     echo "${DRIVER}"
 }
 
-function is_driver_loaded() {
+is_driver_loaded() {
     local DRIVER="${*}"
 
     if [ -n "$(get_driver ${DRIVER})" ]; then
@@ -514,11 +511,11 @@ function is_driver_loaded() {
     fi
 }
 
-function get_memory_total_gb() {
+get_memory_total_gb() {
     free -g | awk '/^Mem:/ {print $2 " GB"}' | awk '{print $1}'
 }
 
-function get_theme() {
+get_theme() {
     local THEME='Adwaita'
 
     if [ -d "${ROOT_USR_SHARE}/themes/adw-gtk3" ]; then
@@ -528,15 +525,15 @@ function get_theme() {
     echo "${THEME}"
 }
 
-function get_theme_mode() {
+get_theme_mode() {
     echo 'dark'
 }
 
-function get_uptime_seconds() {
+get_uptime_seconds() {
     cut -d. -f1 "${ROOT_PROC}/uptime"
 }
 
-function get_uptime_text() {
+get_uptime_text() {
     local UPTIME_TOTAL_SECONDS=$(get_uptime_seconds)
 
     local UPTIME_WEEKS=$((UPTIME_TOTAL_SECONDS / 604800))
@@ -575,23 +572,26 @@ function get_uptime_text() {
     echo "${UPTIME}"
 }
 
-function is_system_storage_sd_card() {
+is_system_storage_sd_card() {
     does_bin_exist 'findmnt' || return 1
 
     local ROOT_DEVICE="$(findmnt -n -o SOURCE / 2>/dev/null)"
 
-    [[ "${ROOT_DEVICE}" == /dev/mmcblk* ]]
+    case ${ROOT_DEVICE} in
+    /dev/mmcblk*) return 0 ;;
+    *) return 1 ;;
+    esac
 }
 
-function get_wifi_driver() {
+get_wifi_driver() {
     get_driver 'wifi'
 }
 
-function get_audio_driver() {
+get_audio_driver() {
     get_driver 'snd'
 }
 
-function get_display_server() {
+get_display_server() {
     local WINDOW_MANAGER="${XDG_SESSION_TYPE:-}"
 
     if [ -z "${WINDOW_MANAGER}" ]; then
@@ -607,12 +607,12 @@ function get_display_server() {
     echo "${WINDOW_MANAGER}"
 }
 
-function get_dmi_string() {
+get_dmi_string() {
     local KEY="${*}"
     does_bin_exist 'dmidecode' && run_as_su dmidecode -s "${KEY}" 2> /dev/null
 }
 
-function get_chassis_type() {
+get_chassis_type() {
     local DMI_CHASSIS_TYPE="$(get_dmi_string chassis-type)"
 
     if [ "${DMI_CHASSIS_TYPE}" = 'Notebook' ]; then
@@ -620,10 +620,12 @@ function get_chassis_type() {
         return
     fi
 
-    if [[ ${DEVICE_MODEL:-} =~ 'iPhone' ]]; then
+    case ${DEVICE_MODEL:-} in
+    *iPhone*)
         echo 'Phone'
         return
-    fi
+        ;;
+    esac
 
     if [ -d "${ROOT_SYS}/module/battery" ] \
     && [ -d "${ROOT_PROC}/acpi/button/lid" ]; then
@@ -649,10 +651,12 @@ function get_chassis_type() {
 
     local DEVICE_MODEL="$(get_device_model)"
 
-    if [[ "${DEVICE_MODEL:-}" =~ 'Argon ONE UP' ]]; then
+    case ${DEVICE_MODEL:-} in
+    *'Argon ONE UP'*)
         echo 'Laptop'
         return
-    fi
+        ;;
+    esac
 
     if does_bin_exist "uname" \
     && uname -r | grep -q "raspberry\|rpi"; then
@@ -673,7 +677,7 @@ function get_chassis_type() {
     fi
 }
 
-function gpu_has_optimus_support() {
+gpu_has_optimus_support() {
     if [ "${GPU_FAMILY:-}" = "Nvidia" ]; then
         if [ "${GPU_MODEL:-}" = "GeForce 610M" ]; then
             return 0 # True
@@ -683,7 +687,7 @@ function gpu_has_optimus_support() {
     return 1 # False
 }
 
-function is_distro_immutable() {
+is_distro_immutable() {
     if [ "${DISTRO:-}" = "SteamOS" ]; then
         return 0 # True
     fi
@@ -860,7 +864,7 @@ fi
 
 if [ "${DESKTOP_ENVIRONMENT:-}" != 'None' ] \
 || [ -f "${ROOT_ETC}/systemd/system/display-manager.service" ]; then
-    if ! [[ "${DISTRO:-}" =~ 'WSL' ]]; then
+    if ! printf '%s\n' "${DISTRO:-}" | grep -qF 'WSL'; then
         HAS_GUI=true
     fi
 else

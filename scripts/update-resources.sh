@@ -1,9 +1,9 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/apps.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/apps.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
 if does_bin_exist 'firefox' 'firefox-esr' 'org.mozilla.firefox' 'io.gitlab.librewolf-community'; then
     FIREFOX_PROFILE_DIR="$(get_firefox_profile_dir)"

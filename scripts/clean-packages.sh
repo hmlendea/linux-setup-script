@@ -1,9 +1,9 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
 if [ "${DISTRO_FAMILY}" = 'Alpine' ]; then
     call_package_manager cache clean

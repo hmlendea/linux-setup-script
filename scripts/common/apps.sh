@@ -1,10 +1,6 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
-source "scripts/common/filesystem.sh"
+#!/bin/sh
 
-function get_firefox_profiles_dir() {
+get_firefox_profiles_dir() {
     local PROFILES_DIR=""
 
     PROFILES_DIR="${HOME_VAR_APP}/io.gitlab.librewolf-community/.librewolf"
@@ -20,7 +16,7 @@ function get_firefox_profiles_dir() {
     [ -d "${PROFILES_DIR}" ] && echo "${PROFILES_DIR}" && return
 }
 
-function get_firefox_profile_id() {
+get_firefox_profile_id() {
     local PROFILES_DIR="$(get_firefox_profiles_dir)"
 
     [ ! -d "${PROFILES_DIR}" ] && return
@@ -31,7 +27,7 @@ function get_firefox_profile_id() {
     echo "${PROFILE_ID}"
 }
 
-function get_firefox_profile_dir() {
+get_firefox_profile_dir() {
     local PROFILES_DIR=$(get_firefox_profiles_dir)
     local PROFILE_ID=$(get_firefox_profile_id)
 

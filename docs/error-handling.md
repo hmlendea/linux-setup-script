@@ -10,8 +10,8 @@ across all scripts and modules.
 
 ## Strict Mode
 
-- Entry scripts (`scripts/*.sh`, `scripts/git/*.sh`): `set -euo pipefail` after the shebang
-- `run.sh`: `set -uo pipefail` (no `-e`) — preserves failure isolation across phases
+- Entry scripts (`scripts/*.sh`, `scripts/git/*.sh`): `set -eu` after the shebang
+- `run.sh`: `set -u` (no `-e`) — preserves failure isolation across phases. Libraries in `scripts/common/` apply no strict mode. `pipefail` is not used: it is a Bash/ksh extension unavailable in plain POSIX `sh`
 - Libraries (`scripts/common/*.sh`): strict mode only inside the direct-execution
   guard (`[[ "${BASH_SOURCE[0]}" == "${0}" ]]`); sourcing never changes shell flags
 

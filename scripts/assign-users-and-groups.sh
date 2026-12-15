@@ -1,12 +1,12 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/common.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/common.sh"
 
 GROUPS_FILE="${ROOT_ETC}/group"
 
 [ ! -f "${GROUPS_FILE}" ] && exit
 
-function does_group_exist() {
+does_group_exist() {
     local GROUP_NAME="${1}"
 
     if [ $(grep -c "^${GROUP_NAME}" "${GROUPS_FILE}") -ge 1 ]; then
@@ -16,7 +16,7 @@ function does_group_exist() {
     return 1 # False
 }
 
-function is_user_in_group() {
+is_user_in_group() {
     local GROUP_NAME="${1}"
     local USER_NAME="${2}"
 
@@ -27,7 +27,7 @@ function is_user_in_group() {
     return 1 # False
 }
 
-function add_user_to_group() {
+add_user_to_group() {
     local GROUP_NAME="${1}"
     local USER_NAME="${2}"
 

@@ -1,13 +1,13 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/service-management.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/service-management.sh"
 
-[[ "${DISTRO}" =~ 'WSL' ]] && exit
+printf '%s\n' "${DISTRO}" | grep -qF 'WSL' && exit
 
 
-if [[ "${OS}" ==  'Linux' ]]; then
+if [ "${OS}" = 'Linux' ]; then
     enable_services \
         'bluetooth' \
         'cups' \
@@ -18,7 +18,7 @@ if [[ "${OS}" ==  'Linux' ]]; then
         'sshd' \
         'systemd-timesyncd' \
         'thermald'
-elif [[ "${OS}" == 'Android' ]]; then
+elif [ "${OS}" = 'Android' ]; then
     enable_service 'ssh-agent'
 fi
 
@@ -56,7 +56,9 @@ else
     disable_service 'tlp'
 fi
 
-[[ ${HOSTNAME} = *Pi ]] && enable_service 'sshd'
+case ${HOSTNAME} in
+    *Pi) enable_service 'sshd' ;;
+esac
 
 disable_service 'nfs-blkmap'
 disable_service 'rpcbind'

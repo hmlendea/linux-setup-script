@@ -1,11 +1,11 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
 
 SYSTEM_PROFILES_DIR="${ROOT_ETC}/profile.d"
 
-function update_profile_for_bin {
+update_profile_for_bin() {
     local REQUIRED_BINARY="${1}"
     local PROFILE_NAME="${2}"
     local PROFILE_PATH="${SYSTEM_PROFILES_DIR}/${PROFILE_NAME}.sh"

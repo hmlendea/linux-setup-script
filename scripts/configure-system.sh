@@ -1,22 +1,22 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/apps.sh"
-source "${REPO_DIR}/scripts/common/config.sh"
-source "${REPO_DIR}/scripts/common/package-management.sh"
-source "${REPO_DIR}/scripts/common/service-management.sh"
-source "${REPO_DIR}/scripts/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/apps.sh"
+. "${REPO_DIR}/scripts/common/config.sh"
+. "${REPO_DIR}/scripts/common/package-management.sh"
+. "${REPO_DIR}/scripts/common/service-management.sh"
+. "${REPO_DIR}/scripts/common/system-info.sh"
 
-function get_openbox_font_weight() {
-    if [[ "${*}" == "Bold" ]]; then
+get_openbox_font_weight() {
+    if [ "$*" = "Bold" ]; then
         echo "Bold"
     else
         echo "Normal"
     fi
 }
 
-function bool_to_onoff() {
+bool_to_onoff() {
     if ${1}; then
         echo "on"
     else
@@ -28,15 +28,15 @@ CHASSIS_TYPE="$(get_chassis_type)"
 SCREEN_RESOLUTION_H=$(get_screen_width)
 SCREEN_RESOLUTION_V=$(get_screen_height)
 SCREEN_DPI=$(get_screen_dpi)
-USING_INTEL_GPU=false; [ "$(get_gpu_family)" == "Intel" ] && USING_INTEL_GPU=true
-USING_NVIDIA_GPU=false; [ "$(get_gpu_family)" == "Nvidia" ] && USING_NVIDIA_GPU=true
+USING_INTEL_GPU=false; [ "$(get_gpu_family)" = "Intel" ] && USING_INTEL_GPU=true
+USING_NVIDIA_GPU=false; [ "$(get_gpu_family)" = "Nvidia" ] && USING_NVIDIA_GPU=true
 IS_SERVER=false; [ -z "${SCREEN_RESOLUTION_H}" ] && IS_SERVER=true
 DISPLAY_SERVER="$(get_display_server)"
 
-DIRTY_WRITEBACK_POWERSAVE_SECS=15 # Wait longer in order to aggregate disk I/O and save power. Set it too high might increase IO/CPU activity and increase power consumption instead
-DIRTY_WRITEBACK_DEFAULT_SECS=5
-DNS_CACHE_TTL=20 # Minutes
-DNS_CACHE_SIZE=10000 # Entries
+readonly DIRTY_WRITEBACK_POWERSAVE_SECS=15 # Wait longer in order to aggregate disk I/O and save power. Set it too high might increase IO/CPU activity and increase power consumption instead
+readonly DIRTY_WRITEBACK_DEFAULT_SECS=5
+readonly DNS_CACHE_TTL=20 # Minutes
+readonly DNS_CACHE_SIZE=10000 # Entries
 
 [ "${SCREEN_RESOLUTION_V}" -le 2160 ]   && ZOOM_LEVEL=1.15
 [ "${SCREEN_RESOLUTION_V}" -le 1440 ]   && ZOOM_LEVEL=1.10
@@ -45,8 +45,8 @@ DNS_CACHE_SIZE=10000 # Entries
 
 # Languages
 OS_LANGUAGE="$(get_os_language)"
-APPS_LANGUAGE='ro_RO'
-GAMES_LANGUAGE='en_GB'
+readonly APPS_LANGUAGE='ro_RO'
+readonly GAMES_LANGUAGE='en_GB'
 
 # THEMES
 GTK_THEME_VARIANT="$(get_theme_mode)"
@@ -58,8 +58,8 @@ GTK2_THEME="${GTK_THEME}"
 GTK3_THEME="${GTK_THEME}"
 GTK4_THEME="${GTK_THEME}"
 ICON_THEME='Papirus-Dark'
-ICON_THEME_DIRECTORY_COLOUR='grey'
-CURSOR_THEME='Vimix-white-cursors'
+readonly ICON_THEME_DIRECTORY_COLOUR='grey'
+readonly CURSOR_THEME='Vimix-white-cursors'
 SOUND_THEME='freedesktop'
 
 # TODO: Allow non-dark when a package is available
@@ -67,10 +67,10 @@ GTK2_THEME=$(echo "${GTK2_THEME}" | sed \
                 -e 's/adw-gtk3/AdwaitaDark/g' \
                 -e 's/Dark-dark/Dark/g')
 
-[[ "${GTK4_THEME}" == 'ZorinGrey-Dark' ]] && GTK4_THEME='Adwaita-dark' # Until the Zorin theme supports GTK4
+[ "${GTK4_THEME}" = 'ZorinGrey-Dark' ] && GTK4_THEME='Adwaita-dark' # Until the Zorin theme supports GTK4
 is_native_package_installed 'pop-sound-theme-bin' && SOUND_THEME='Pop'
 
-if [[ "${GTK_THEME_VARIANT}" == 'dark' ]]; then
+if [ "${GTK_THEME_VARIANT}" = 'dark' ]; then
     DESKTOP_THEME_IS_DARK=true
     DESKTOP_THEME_IS_DARK_BINARY=1
 else
@@ -80,12 +80,16 @@ fi
 
 GTK_THEME_BG_COLOUR='#202020'
 
-[[ "${GTK_THEME}" == ZorinGrey* ]]  && GTK_THEME_BG_COLOUR='#202020'
-[[ "${GTK_THEME}" == adw-gtk3* ]]   && GTK_THEME_BG_COLOUR='#1c1c1f'
+case ${GTK_THEME} in
+    ZorinGrey*) GTK_THEME_BG_COLOUR='#202020' ;;
+esac
+case ${GTK_THEME} in
+    adw-gtk3*) GTK_THEME_BG_COLOUR='#1c1c1f' ;;
+esac
 
 # FONT FACES
-INTERFACE_FONT_NAME='Sans'
-INTERFACE_FONT_STYLE='Regular'
+readonly INTERFACE_FONT_NAME='Sans'
+readonly INTERFACE_FONT_STYLE='Regular'
 INTERFACE_FONT_SIZE=11
 [ "${SCREEN_DPI}" -ge 100 ] && INTERFACE_FONT_SIZE=10
 [ "${SCREEN_DPI}" -ge 130 ] && INTERFACE_FONT_SIZE=11
@@ -96,7 +100,7 @@ DOCUMENT_FONT_STYLE=${INTERFACE_FONT_STYLE}
 DOCUMENT_FONT_SIZE=${INTERFACE_FONT_SIZE}
 
 TITLEBAR_FONT_NAME=${INTERFACE_FONT_NAME}
-TITLEBAR_FONT_STYLE='Bold'
+readonly TITLEBAR_FONT_STYLE='Bold'
 TITLEBAR_FONT_SIZE=12
 [ "${SCREEN_RESOLUTION_V}" -lt 1080 ] && TITLEBAR_FONT_SIZE=11
 
@@ -110,12 +114,12 @@ MENUHEADER_FONT_SIZE=${MENU_FONT_SIZE}
 
 MONOSPACE_FONT_NAME='Droid Sans'
 [ "${DISTRO_FAMILY}" = 'Debian' ] && MONOSPACE_FONT_NAME='Liberation'
-MONOSPACE_FONT_STYLE='Mono'
+readonly MONOSPACE_FONT_STYLE='Mono'
 MONOSPACE_FONT_SIZE=13
 [ "${SCREEN_RESOLUTION_V}" -lt 1080 ] && MONOSPACE_FONT_SIZE=12
 
 SUBTITLES_FONT_NAME="${INTERFACE_FONT_NAME}"
-SUBTITLES_FONT_STYLE="Bold"
+readonly SUBTITLES_FONT_STYLE="Bold"
 SUBTITLES_FONT_SIZE=20
 [ "${SCREEN_RESOLUTION_V}" -lt 1080 ] && SUBTITLES_FONT_SIZE=17
 
@@ -127,7 +131,7 @@ TEXT_EDITOR_FONT_SIZE="${MONOSPACE_FONT_SIZE}"
 
 BROWSER_FONT_SIZE=$((INTERFACE_FONT_SIZE + 7))
 
-EMOJI_FONT_NAME='Apple Color Emoji'
+readonly EMOJI_FONT_NAME='Apple Color Emoji'
 
 INTERFACE_FONT="${INTERFACE_FONT_NAME} ${INTERFACE_FONT_STYLE} ${INTERFACE_FONT_SIZE}"
 DOCUMENT_FONT="${DOCUMENT_FONT_NAME} ${DOCUMENT_FONT_STYLE} ${DOCUMENT_FONT_SIZE}"
@@ -139,34 +143,34 @@ SUBTITLES_FONT="${SUBTITLES_FONT_NAME} ${SUBTITLES_FONT_STYLE} ${SUBTITLES_FONT_
 TEXT_EDITOR_FONT="${TEXT_EDITOR_FONT_NAME} ${TEXT_EDITOR_FONT_STYLE} ${TEXT_EDITOR_FONT_SIZE}"
 
 # FONT COLOURS
-FONT_COLOUR='#FFFFFF' # "#CFD8DC"
+readonly FONT_COLOUR='#FFFFFF' # "#CFD8DC"
 TERMINAL_BG='#141414'
 TERMINAL_FG=${FONT_COLOUR}
-TERMINAL_BLACK_D='#241F31'
-TERMINAL_BLACK_L='#5E5C64'
-TERMINAL_RED_D='#C01C28'
-TERMINAL_RED_L='#ED333B'
-TERMINAL_GREEN_D='#2EC27E'
-TERMINAL_GREEN_L='#57E389'
-TERMINAL_YELLOW_D='#F5C211'
-TERMINAL_YELLOW_L='#F8E45C'
-TERMINAL_BLUE_D='#1E78E4'
-TERMINAL_BLUE_L='#51A1FF'
+readonly TERMINAL_BLACK_D='#241F31'
+readonly TERMINAL_BLACK_L='#5E5C64'
+readonly TERMINAL_RED_D='#C01C28'
+readonly TERMINAL_RED_L='#ED333B'
+readonly TERMINAL_GREEN_D='#2EC27E'
+readonly TERMINAL_GREEN_L='#57E389'
+readonly TERMINAL_YELLOW_D='#F5C211'
+readonly TERMINAL_YELLOW_L='#F8E45C'
+readonly TERMINAL_BLUE_D='#1E78E4'
+readonly TERMINAL_BLUE_L='#51A1FF'
 TERMINAL_PURPLE_D='#9841BB'
 TERMINAL_PURPLE_L='#C061CB'
-TERMINAL_CYAN_D='#0AB9DC'
-TERMINAL_CYAN_L='#4FD2FD'
-TERMINAL_WHITE_D='#C0BFBC'
-TERMINAL_WHITE_L='#F6F5F4'
+readonly TERMINAL_CYAN_D='#0AB9DC'
+readonly TERMINAL_CYAN_L='#4FD2FD'
+readonly TERMINAL_WHITE_D='#C0BFBC'
+readonly TERMINAL_WHITE_L='#F6F5F4'
 
 [ "${GTK_THEME_VARIANT}" = 'dark' ] && TERMINAL_BG="${GTK_THEME_BG_COLOUR}"
 
 # TERMINAL
 TERMINAL_SIZE_COLS=128
 TERMINAL_SIZE_ROWS=32
-TERMINAL_SCROLLBACK_SIZE=15000
-TERMINAL_BOLD_TEXT_IS_BRIGHT=false
-TERMINAL_CURSOR_SHAPE='ibeam'
+readonly TERMINAL_SCROLLBACK_SIZE=15000
+readonly TERMINAL_BOLD_TEXT_IS_BRIGHT=false
+readonly TERMINAL_CURSOR_SHAPE='ibeam'
 
 if [ "${SCREEN_RESOLUTION_V}" -le 800 ]; then
     TERMINAL_SIZE_COLS=80
@@ -182,28 +186,29 @@ elif [ "${SCREEN_RESOLUTION_V}" -le 2160 ]; then
     TERMINAL_SIZE_ROWS=45
 fi
 
-TEXT_EDITOR_TAB_SPACES=true
-TEXT_EDITOR_TAB_SIZE=4
-TEXT_EDITOR_WORD_WRAP=false
+readonly TEXT_EDITOR_TAB_SPACES=true
+readonly TEXT_EDITOR_TAB_SIZE=4
+readonly TEXT_EDITOR_WORD_WRAP=false
 
 # Set the default shell
 if does_bin_exist 'chsh' \
-&& [[ -n "${SHELL}" ]] \
+&& [ -n "${SHELL}" ] \
 && ${HAS_SU_PRIVILEGES} \
-&& [[ "$(awk -F ':' -v user="${USER}" '$1 == user { print $7; exit }' "${ROOT_ETC}/passwd")" != "${SHELL}" ]]; then
+&& [ "$(awk -F ':' -v user="${USER}" '$1 == user { print $7; exit }' "${ROOT_ETC}/passwd")" != "${SHELL}" ]; then
     run_as_su chsh -s "${SHELL}" "${USER}"
 fi
 
 if ${HAS_GUI}; then
-    if [[ "${ICON_THEME}" == *"Papirus"* ]]; then
+    case ${ICON_THEME} in
+    *Papirus*)
         for SIZE in '22x22' '24x24' '32x32' '48x48' '64x64'; do
             for ICON_NAME in 'folder' 'folder-desktop' 'folder-documents' 'folder-downloads' 'folder-music' 'folder-pictures' 'folder-projects' 'folder-public' 'folder-templates' 'folder-video'; do
-                COLOURED_ICON_NAME="$(sed 's/^folder/folder-'"${ICON_THEME_DIRECTORY_COLOUR}"'/g' <<< ${ICON_NAME})"
+                COLOURED_ICON_NAME="$(printf '%s\n' "${ICON_NAME}" | sed 's/^folder/folder-'"${ICON_THEME_DIRECTORY_COLOUR}"'/g')"
                 ICON_DIR="${ROOT_USR_SHARE}/icons/${ICON_THEME}/${SIZE}/places"
                 update_file_if_distinct "${ICON_DIR}/${COLOURED_ICON_NAME}.svg" "${ICON_DIR}/${ICON_NAME}.svg"
             done
         done
-    fi
+    esac
 fi
 
 if does_bin_exist 'mkinitcpio'; then
@@ -226,7 +231,7 @@ if [ -d "${ROOT_ETC}/modprobe.d" ]; then
     set_modprobe_option bluetooth disable_ertm 1    # Xbox One Controller Pairing
     set_modprobe_option btusb enable_autosuspend n  # Xbox One Controller Connecting, possibly other devices as well
 
-    if [ "${CHASSIS_TYPE}" == 'Laptop' ]; then
+    if [ "${CHASSIS_TYPE}" = 'Laptop' ]; then
         set_modprobe_option usbcore autosuspend 1
     fi
 
@@ -337,12 +342,12 @@ if [ -f "${ROOT_ETC}/default/grub" ] \
         set_config_value "${GRUB_CONFIG_FILE}" 'GRUB_THEME' "${ROOT_USR}/share/grub/themes/Nuci/theme.txt"
     fi
 
-    if [ "$(get_cpu_family)" == 'Intel' ]; then
+    if [ "$(get_cpu_family)" = 'Intel' ]; then
         BOOT_FLAGS_DEFAULT="${BOOT_FLAGS_DEFAULT} intel_idle.max_cstate=1"
     fi
 
     # Set GRUB resolution to the highest supported one
-    if [ "$(get_gpu_model)" == 'GeForce GTX 1650' ]; then
+    if [ "$(get_gpu_model)" = 'GeForce GTX 1650' ]; then
         if [ "${SCREEN_RESOLUTION_H}" -ge 1280 ] \
         && [ "${SCREEN_RESOLUTION_V}" -ge 1024 ]; then
             set_config_value "${GRUB_CONFIG_FILE}" 'GRUB_GFXMODE' '1280x1024x32'
@@ -688,7 +693,7 @@ if does_bin_exist "teams" "teams-insiders" "com.microsoft.Teams"; then
     #set_json_property "${TEAMS_DESKTOP_CONFIG_FILE}" '.appPreferenceSettings.disableGpu' true # Not needed for the flatpak version
 
     # Appearance
-    set_json_property "${TEAMS_DESKTOP_CONFIG_FILE}" 'currentWebLanguage' "$(echo ${APPS_LANGUAGE,,} | sed 's/_/-/g')"
+    set_json_property "${TEAMS_DESKTOP_CONFIG_FILE}" 'currentWebLanguage' "$(printf '%s' "${APPS_LANGUAGE}" | tr '[:upper:]' '[:lower:]' | sed 's/_/-/g')"
 
     if ${DESKTOP_THEME_IS_DARK}; then
         set_json_property "${TEAMS_DESKTOP_CONFIG_FILE}" 'theme' "darkV2"
@@ -730,8 +735,7 @@ if does_bin_exist "whatsapp-nativefier"; then
     WAPP_CONFIG_FILE="${ROOT_OPT}/whatsapp-nativefier/resources/app/nativefier.json"
     #WAPP_PREFERENCES_FILE="${XDG_CONFIG_HOME}/whatsapp-nativefier-d40211/Preferences"
 
-    #sudo bash -c "$(declare -f set_json_property); set_json_property \"${WAPP_CONFIG_FILE}\" '.tray' \"start-in-tray\""
-    #set_json_property "${WAPP_CONFIG_FILE}" '.tray' "start-in-tray"
+        #set_json_property "${WAPP_CONFIG_FILE}" '.tray' "start-in-tray"
 
     #set_json_property "${WAPP_CONFIG_FILE}" '.zoom' "${ZOOM_LEVEL}"
     #set_json_property "${WAPP_PREFERENCES_FILE}" '.partition.per_host_zoom_levels[]."web.whatsapp.com"' "${ZOOM_LEVEL}"
@@ -1094,7 +1098,7 @@ if [ -f "${MC_OPTIONS_FILE}" ]; then
     # Make it 19 digits long. The last 4 need to be 3000 because that's how jq will save them no matter what
     MC_DEVICE_ID="${MC_DEVICE_ID}3000"
 
-    set_config_value --separator ":" "${MC_OPTIONS_FILE}" lang "${GAMES_LANGUAGE,,}"
+    set_config_value --separator ":" "${MC_OPTIONS_FILE}" lang "$(printf '%s' "${GAMES_LANGUAGE}" | tr '[:upper:]' '[:lower:]')"
 
     # Appearance
     set_config_value --separator ":" "${MC_OPTIONS_FILE}" darkMojangStudiosBackground "${DESKTOP_THEME_IS_DARK}"
@@ -1109,11 +1113,12 @@ if [ -f "${MC_OPTIONS_FILE}" ]; then
 
     set_json_property "${MC_LAUNCHER_PROFILES_FILE}" '.settings.crashAssistance' false
     set_json_property "${MC_LAUNCHER_SETTINGS_FILE}" 'deviceId' "${MC_DEVICE_ID}"
-    set_json_property "${MC_LAUNCHER_SETTINGS_FILE}" 'locale' "${GAMES_LANGUAGE/_/-}"
+    set_json_property "${MC_LAUNCHER_SETTINGS_FILE}" 'locale' "$(printf '%s' "${GAMES_LANGUAGE}" | sed 's/_/-/' )"
 fi
 
 if does_bin_exist 'org.prismlauncher.PrismLauncher'; then
-    if [[ "$(get_cpu_model)" =~ 'Cortex' ]]; then
+    case "$(get_cpu_model)" in
+    *Cortex*)
         if [ "${DISPLAY_SERVER}" = 'x11' ]; then
             flatpak override --user --reset org.prismlauncher.PrismLauncher
             flatpak override --user org.prismlauncher.PrismLauncher \
@@ -1127,7 +1132,7 @@ if does_bin_exist 'org.prismlauncher.PrismLauncher'; then
               --share=ipc \
               --nosocket=wayland
         fi
-    fi
+    esac
 fi
 
 PDX_LAUNCHER_DATA_DIR="${XDG_DATA_HOME}/Paradox Interactive/launcher-v2"
@@ -1195,7 +1200,10 @@ if does_bin_exist 'gnome-shell'; then
 
     # User Themes
     if is_gnome_shell_extension_installed 'user-theme'; then
-        [[ "${GTK_THEME}" != adw-gtk3* ]] && set_gsetting 'org.gnome.shell.extensions.user-theme' name "${GTK_THEME}"
+        ! case ${GTK_THEME} in
+    adw-gtk3*) true ;;
+    *) false ;;
+esac && set_gsetting 'org.gnome.shell.extensions.user-theme' name "${GTK_THEME}"
     fi
 fi
 
@@ -1315,7 +1323,7 @@ if does_bin_exist 'code' 'code-oss' 'codium' 'com.visualstudio.code'; then
     set_config_values "${VSCODE_CONFIG_FILE}" \
         '.["terminal.integrated.stickyScroll.enabled"]' false
 
-    if [ "${TERMINAL_CURSOR_SHAPE}" == "ibeam" ]; then
+    if [ "${TERMINAL_CURSOR_SHAPE}" = "ibeam" ]; then
         set_json_property "${VSCODE_CONFIG_FILE}" 'terminal.integrated.cursorStyle' 'line'
     else
         set_json_property "${VSCODE_CONFIG_FILE}" 'terminal.integrated.cursorStyle' "${TERMINAL_CURSOR_SHAPE}"
@@ -1511,8 +1519,8 @@ if does_bin_exist 'cloud-init'; then
         'manage_etc_hosts' false \
         'preserve_hostname' true
 
-    if [[ "${DISTRO_FAMILY}" == 'Ubuntu' ]] \
-    && [[ -f "${CLOUD_INIT_CONFIG_FILE}" ]]; then
+    if [ "${DISTRO_FAMILY}" = 'Ubuntu' ] \
+    && [ -f "${CLOUD_INIT_CONFIG_FILE}" ]; then
         run_as_su sed -i \
             '/^[[:space:]]*cloud_init_modules:[[:space:]]*$/, /^[^[:space:]#].*:/ { /^[[:space:]]*-[[:space:]]*update_etc_hosts[[:space:]]*$/d }' \
             "${CLOUD_INIT_CONFIG_FILE}"
@@ -1594,13 +1602,16 @@ if does_bin_exist 'tlp'; then
     set_config_value "${TLP_CONFIG_FILE}" "CPU_SCALING_GOVERNOR_ON_AC" 'performance'
     set_config_value "${TLP_CONFIG_FILE}" "CPU_ENERGY_PERF_POLICY_ON_AC" 'performance'
 
-    if [[ "$(get_device_model)" =~ 'Argon ONE UP' ]]; then
+    case "$(get_device_model)" in
+    *'Argon ONE UP'*)
         set_config_value "${TLP_CONFIG_FILE}" "CPU_SCALING_GOVERNOR_ON_BAT" 'performance'
         set_config_value "${TLP_CONFIG_FILE}" "CPU_ENERGY_PERF_POLICY_ON_BAT" 'performance'
-    else
+        ;;
+    *)
         set_config_value "${TLP_CONFIG_FILE}" "CPU_SCALING_GOVERNOR_ON_BAT" 'powersave'
         set_config_value "${TLP_CONFIG_FILE}" "CPU_ENERGY_PERF_POLICY_ON_BAT" 'balance_power' # 'power' makes it too slow
-    fi
+        ;;
+    esac
 
     set_config_value "${TLP_CONFIG_FILE}" "CPU_MIN_PERF_ON_AC" "0"
     set_config_value "${TLP_CONFIG_FILE}" "CPU_MAX_PERF_ON_AC" "100"

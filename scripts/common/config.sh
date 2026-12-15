@@ -1,22 +1,15 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-    source "scripts/common/filesystem.sh"
-    source "${REPO_DIR}/scripts/common/common.sh"
-fi
+#!/bin/sh
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
 
-NUMBER_REGEX_PATTERN='^[0-9][0-9.]*$'
-NUMBER_UINT_REGEX_PATTERN='^uint[0-9]+ [0-9]+$'
-ARRAY_REGEX_PATTERN='^\[[0-9]+(\.[0-9]+)*(,\s*[0-9]+(\.[0-9]+)*)*]$'
-
-function is_value_string() {
+is_value_string() {
     local VALUE="${*}"
 
-    [[ ${VALUE} =~ ${ARRAY_REGEX_PATTERN} ]] && return 1 # False
+    if printf '%s\n' "${VALUE}" | grep -qE '^\[[0-9]+(\.[0-9]+)*(,[[:space:]]*[0-9]+(\.[0-9]+)*)*\]$'; then return 1; fi # False
 
 
-    if ! [[ ${VALUE} =~ ${NUMBER_REGEX_PATTERN} ]] \
-    && ! [[ ${VALUE} =~ ${NUMBER_UINT_REGEX_PATTERN} ]]; then
+    if ! printf '%s\n' "${VALUE}" | grep -qE '^[0-9][0-9.]*$' \
+    && ! printf '%s\n' "${VALUE}" | grep -qE '^uint[0-9]+ [0-9]+$'; then
         if [ "${VALUE}" != "true" ] && [ "${VALUE}" != "false" ]; then
             return 0 # True
         fi
@@ -25,10 +18,10 @@ function is_value_string() {
     return 1 # False
 }
 
-function get_config_value() {
+get_config_value() {
     local SEPARATOR="="
 
-    if [[ "${1}" == "--separator" ]]; then
+    if [ "${1}" = "--separator" ]; then
         shift
         SEPARATOR="${1}"
         shift
@@ -42,12 +35,12 @@ function get_config_value() {
 
     FILE_CONTENT=$(read_file "${FILE_PATH}")
 
-    grep "^${KEY}\s*${SEPARATOR}" <<< "${FILE_CONTENT}" | sed \
+    printf '%s\n' "${FILE_CONTENT}" | grep "^${KEY}\s*${SEPARATOR}" | sed \
         -e 's/^[^'"${SEPARATOR}"']*'"${SEPARATOR}"'//g' \
         -e 's/^\s*//g' -e 's/\s*$//g'
 }
 
-function set_config_value() {
+set_config_value() {
     local SEPARATOR='='
     local QUOTE="'"
     local SECTION=''
@@ -58,15 +51,18 @@ function set_config_value() {
 
     local FILE="${1}"
     local KEY="${2}"
-    local VALUE="${@:3}"
+    local VALUE=""; [ $# -gt 2 ] && shift 2 && VALUE="$*"
 
     [ ! -f "${FILE}" ] && return
 
-    if [[ "${FILE}" =~ \.(json)$ ]]; then
+    case ${FILE} in
+    *.json)
         set_json_property "${FILE}" "${KEY}" "${VALUE}"
-    elif [[ "${FILE}" =~ \.(xml)$ ]]; then
+        ;;
+    *.xml)
         set_xml_node "${FILE}" "${KEY}" "${VALUE}"
-    else
+        ;;
+    *)
         if [ -n "${SECTION}" ]; then
             set_ini_config_value \
                 --separator "${SEPARATOR}" --quote "${QUOTE}" --section "${SECTION}" \
@@ -76,10 +72,11 @@ function set_config_value() {
                 --separator "${SEPARATOR}" --quote "${QUOTE}" \
                 "${FILE}" "${KEY}" "${VALUE}"
         fi
-    fi
+        ;;
+    esac
 }
 
-function set_ini_config_value() {
+set_ini_config_value() {
     local SEPARATOR='='
     local QUOTE="'"
     local SECTION=''
@@ -93,36 +90,36 @@ function set_ini_config_value() {
 
     local FILE_PATH="${1}"
     local KEY="${2}"
-    local VALUE_RAW="${@:3}"
+    local VALUE_RAW=""; [ $# -gt 2 ] && shift 2 && VALUE_RAW="$*"
 
     if [ -z "${FILE_PATH}" ]; then
         echo "ERROR: File path cannot be empty!"
         return
     fi
-    
+
     create_file "${FILE_PATH}"
 
     local VALUE="${VALUE_RAW}"
     local FILE_CONTENT=""
 
-    [[ "${VALUE_RAW}" =~ [[:space:]\!\(\)] ]] && VALUE="${QUOTE}${VALUE}${QUOTE}"
+    if printf '%s\n' "${VALUE_RAW}" | grep -qE '[[:space:]!()]'; then VALUE="${QUOTE}${VALUE}${QUOTE}"; fi
 
     FILE_CONTENT=$(read_file "${FILE_PATH}")
 
     CURRENT_VALUE=$(get_config_value --separator "${SEPARATOR}" "${FILE_PATH}" "${KEY}")
 
-    if [[ "${CURRENT_VALUE}" == "${VALUE}" ]]; then
+    if [ "${CURRENT_VALUE}" = "${VALUE}" ]; then
         return
     elif is_value_string "${VALUE}"; then
-        if [[ "'${CURRENT_VALUE}'" == "${VALUE}" ]] \
-        || [[ "\"${CURRENT_VALUE}\"" == "${VALUE}" ]]; then
+        if [ "'${CURRENT_VALUE}'" = "${VALUE}" ] \
+        || [ "\"${CURRENT_VALUE}\"" = "${VALUE}" ]; then
             return
         fi
     fi
 
-    SECTIONS_COUNT=$(grep -c "^\[" <<< "${FILE_CONTENT}")
+    SECTIONS_COUNT=$(printf '%s\n' "${FILE_CONTENT}" | grep -c "^\[")
 
-    if grep -q "^${KEY}\s*${SEPARATOR}.*$" <<< "${FILE_CONTENT}"; then
+    if printf '%s\n' "${FILE_CONTENT}" | grep -q "^${KEY}\s*${SEPARATOR}.*$"; then
         if [ -w "${FILE_PATH}" ]; then
             sed -i 's|^'"${KEY}\s*${SEPARATOR}"'.*$|'"${KEY}${SEPARATOR}${VALUE}"'|g' "${FILE_PATH}"
         else
@@ -130,8 +127,8 @@ function set_ini_config_value() {
         fi
 
     else
-        if [ -n "${SECTION}" ] && grep -q "^\[${SECTION}\]$" <<< "${FILE_CONTENT}"; then
-            if grep -q "^\s*#\s*${KEY}\s*${SEPARATOR}" <<< "${FILE_CONTENT}"; then
+        if [ -n "${SECTION}" ] && printf '%s\n' "${FILE_CONTENT}" | grep -q "^\[${SECTION}\]$"; then
+            if printf '%s\n' "${FILE_CONTENT}" | grep -q "^\s*#\s*${KEY}\s*${SEPARATOR}"; then
                 if [ -w "${FILE_PATH}" ]; then
                     sed -i 's|^\s*#\s*'"${KEY}"'\s*'"${SEPARATOR}"'.*|'"${KEY}${SEPARATOR}${VALUE}"'|g' "${FILE_PATH}"
                 else
@@ -162,12 +159,12 @@ function set_ini_config_value() {
     echo "${FILE_PATH} >>> ${KEY}${SEPARATOR}${VALUE}"
 }
 
-function set_config_values() {
+set_config_values() {
     local SEPARATOR="="
     local QUOTE="'"
     local SECTION=""
 
-    if [[ "${1}" == "--separator" ]]; then
+    if [ "${1}" = "--separator" ]; then
         shift
         SEPARATOR="${1}"
         shift
@@ -175,7 +172,7 @@ function set_config_values() {
 
     [ "${1}" = '--quote' ] && shift && QUOTE="${1}" && shift
 
-    if [[ "${1}" == "--section" ]]; then
+    if [ "${1}" = "--section" ]; then
         shift
         SECTION="${1}"
         shift
@@ -202,10 +199,10 @@ function set_config_values() {
     done
 }
 
-function set_firefox_config() {
+set_firefox_config() {
     local PROFILE_PATH="${1}"
     local KEY="${2}"
-    local VALUE_RAW="${@:3}"
+    local VALUE_RAW=""; [ $# -gt 2 ] && shift 2 && VALUE_RAW="$*"
     local PREFS_FILE="${PROFILE_PATH}/prefs.js"
     local INVALID_PREFS_FILE="${PROFILE_PATH}/Invalidprefs.js"
 
@@ -222,16 +219,16 @@ function set_firefox_config() {
     VALUE=$(echo "${VALUE}" | sed -e 's/[]\/$*.^|[]/\\&/g')
 
     # If the key is invalid
-#    if [[ $(grep -c "\"${KEY\"" <<< "${INVALID_PREFS_FILE_CONTENT}") > 0 ]]; then
+#    if [ $(printf '%s\n' "${INVALID_PREFS_FILE_CONTENT}" | grep -c "\"${KEY}\"") -gt 0 ]; then
 #        return
 #    fi
 
     # If the value is not already set
-    if [[ $(grep -c "^user_pref(\"${KEY}\", *${VALUE});$" <<< "${PREFS_FILE_CONTENT}") == 0 ]] && \
-       [[ $(grep -c "^user_pref(\"${KEY}\", *\"${VALUE}\");$" <<< "${PREFS_FILE_CONTENT}") == 0 ]] && \
-       [[ $(grep -c "\"${KEY}\"" <<< "${INVALID_PREFS_FILE_CONTENT}") == 0 ]]; then
+    if [ $(printf '%s\n' "${PREFS_FILE_CONTENT}" | grep -c "^user_pref(\"${KEY}\", *${VALUE});$") = 0 ] && \
+       [ $(printf '%s\n' "${PREFS_FILE_CONTENT}" | grep -c "^user_pref(\"${KEY}\", *\"${VALUE}\");$") = 0 ] && \
+       [ $(printf '%s\n' "${INVALID_PREFS_FILE_CONTENT}" | grep -c "\"${KEY}\"") = 0 ]; then
         # If the config key already exists (with a different value)
-        if [ $(grep -c "^user_pref(\"${KEY}.*$" <<< "${PREFS_FILE_CONTENT}") -gt 0 ]; then
+        if [ $(printf '%s\n' "${PREFS_FILE_CONTENT}" | grep -c "^user_pref(\"${KEY}.*$") -gt 0 ]; then
             sed -i '/^user_pref('"\"${KEY}"'/d' "${PREFS_FILE}"
         fi
 
@@ -241,7 +238,7 @@ function set_firefox_config() {
     fi
 }
 
-function set_json_property() {
+set_json_property() {
     local FILE_PATH="${1}"
 
     [ ! -f "${FILE_PATH}" ] && return
@@ -251,19 +248,20 @@ function set_json_property() {
     fi
 
     local PROPERTY="${2}"
-    local VALUE_RAW="${@:3}"
+    local VALUE_RAW=""; [ $# -gt 2 ] && shift 2 && VALUE_RAW="$*"
 
-    if [[ ${PROPERTY} != .* ]]; then
-        PROPERTY=".[$(printf '%s' "${PROPERTY}" | jq -Rsa .)]"
-    fi
+    case ${PROPERTY} in
+    .*) ;;
+    *) PROPERTY=".[$(printf '%s' "${PROPERTY}" | jq -Rsa .)]" ;;
+    esac
 
     local FILE_CONTENT=$(cat "${FILE_PATH}" | grep -v "^[ \t]*//" | tr -d '\n' | sed 's/,[ \t]*}/ }/g')
-    local CURRENT_VALUE=$(jq "${PROPERTY}" <<< "${FILE_CONTENT}")
+    local CURRENT_VALUE=$(printf '%s\n' "${FILE_CONTENT}" | jq "${PROPERTY}")
 
     if is_value_string "${VALUE_RAW}"; then
         if [ "\"${VALUE_RAW}\"" != "${CURRENT_VALUE}" ]; then
             local UPDATED_CONTENT
-            UPDATED_CONTENT=$(jq --arg value "${VALUE_RAW}" "${PROPERTY}=\$value" <<< "${FILE_CONTENT}") || return 1
+            UPDATED_CONTENT=$(printf '%s\n' "${FILE_CONTENT}" | jq --arg value "${VALUE_RAW}" "${PROPERTY}=\$value") || return 1
 
             if [ -w "${FILE_PATH}" ]; then
                 printf '%s\n' "${UPDATED_CONTENT}" > "${FILE_PATH}"
@@ -289,7 +287,7 @@ function set_json_property() {
     && [ "${VALUE_RAW}" != "${CURRENT_VALUE}" ] \
     && [ "\"${VALUE_RAW}\"" != "${CURRENT_VALUE}" ]; then
         local UPDATED_CONTENT
-        UPDATED_CONTENT=$(jq "${PROPERTY}"'='"${VALUE}" <<< "${FILE_CONTENT}") || return 1
+        UPDATED_CONTENT=$(printf '%s\n' "${FILE_CONTENT}" | jq "${PROPERTY}"'='"${VALUE}") || return 1
 
         if [ -w "${FILE_PATH}" ]; then
             printf '%s\n' "${UPDATED_CONTENT}" > "${FILE_PATH}"
@@ -304,10 +302,10 @@ function set_json_property() {
     fi
 }
 
-function set_xml_node() {
+set_xml_node() {
     FILE="${1}"
     NODE_RAW="${2}"
-    VALUE_RAW="${@:3}"
+    VALUE_RAW=""; [ $# -gt 2 ] && shift 2 && VALUE_RAW="$*"
 
     [ ! -f "${FILE}" ] && return
     if ! does_bin_exist 'xmlstarlet'; then
@@ -332,7 +330,7 @@ function set_xml_node() {
     fi
 }
 
-function set_modprobe_option() {
+set_modprobe_option() {
     local FILE="${ROOT_ETC}/modprobe.d/hori-system-config.conf"
     local ACTION="options"
     local MODULE="${1}"
@@ -350,9 +348,9 @@ function set_modprobe_option() {
 
     # If the option is not already set
     if [ -n "${KEY}" ]; then
-        if [[ $(grep -c "^${ACTION} ${MODULE} ${KEY}=${VALUE}$" <<< "${FILE_CONTENT}") == 0 ]]; then
+        if [ $(printf '%s\n' "${FILE_CONTENT}" | grep -c "^${ACTION} ${MODULE} ${KEY}=${VALUE}$") = 0 ]; then
             # If the option key already exists (with a different value)
-            if [ $(grep -c "^${ACTION} ${MODULE} ${KEY}=.*$" <<< "${FILE_CONTENT}") -gt 0 ]; then
+            if [ $(printf '%s\n' "${FILE_CONTENT}" | grep -c "^${ACTION} ${MODULE} ${KEY}=.*$") -gt 0 ]; then
                 SED_COMMAND='s|^'"${ACTION} ${MODULE} ${KEY}"'=.*$|'"${ACTION} ${MODULE} ${KEY}"'='"${VALUE}"'|g'
                 if [ -w "${FILE}" ]; then
                     sed -i "${SED_COMMAND}" "${FILE}"
@@ -366,14 +364,14 @@ function set_modprobe_option() {
             echo "${FILE} >>> ${ACTION} ${MODULE} ${KEY}=${VALUE}"
         fi
     else
-        if ! grep -q "^${ACTION} ${MODULE}$" <<< "${FILE_CONTENT}"; then
+        if ! printf '%s\n' "${FILE_CONTENT}" | grep -q "^${ACTION} ${MODULE}$"; then
             append_line "${FILE}" "${ACTION} ${MODULE}"
             echo "${FILE} >>> ${ACTION} ${MODULE}"
         fi
     fi
 }
 
-function set_pulseaudio_module_option() {
+set_pulseaudio_module_option() {
     FILE="${ROOT_ETC}/pulse/default.pa"
     ACTION="load-module"
     MODULE="${1}"
@@ -384,11 +382,11 @@ function set_pulseaudio_module_option() {
 
     # If the option is not already set
     if [ -n "${KEY}" ]; then
-        if [[ $(grep -c "^${ACTION} ${MODULE} ${KEY}=${VALUE}$" <<< "${FILE_CONTENT}") == 0 ]]; then
+        if [ $(printf '%s\n' "${FILE_CONTENT}" | grep -c "^${ACTION} ${MODULE} ${KEY}=${VALUE}$") = 0 ]; then
             # If the option key already exists (with a different value)
-            if [ $(grep -c "^${ACTION} ${MODULE} ${KEY}=.*$" <<< "${FILE_CONTENT}") -gt 0 ]; then
+            if [ $(printf '%s\n' "${FILE_CONTENT}" | grep -c "^${ACTION} ${MODULE} ${KEY}=.*$") -gt 0 ]; then
                 run_as_su sed -i 's|^'"${ACTION} ${MODULE} ${KEY}"'=.*$|'"${ACTION} ${MODULE} ${KEY}"'='"${VALUE}"'|g' "${FILE}"
-            elif [ $(grep -c "^${ACTION} ${MODULE}$" <<< "${FILE_CONTENT}") -gt 0 ]; then
+            elif [ $(printf '%s\n' "${FILE_CONTENT}" | grep -c "^${ACTION} ${MODULE}$") -gt 0 ]; then
                 run_as_su sed -i 's|^'"${ACTION} ${MODULE}"'$|'"${ACTION} ${MODULE} ${KEY}"'='"${VALUE}"'|g' "${FILE}"
             else
                 append_line "${FILE}" "${ACTION} ${MODULE} ${KEY}=${VALUE}"
@@ -397,20 +395,20 @@ function set_pulseaudio_module_option() {
             echo "${FILE} >>> ${ACTION} ${MODULE} ${KEY}=${VALUE}"
         fi
     else
-        if ! grep -q "^${ACTION} ${MODULE}$" <<< "${FILE_CONTENT}"; then
+        if ! printf '%s\n' "${FILE_CONTENT}" | grep -q "^${ACTION} ${MODULE}$"; then
             append_line "${FILE}" "${ACTION} ${MODULE}"
             echo "${FILE} >>> ${ACTION} ${MODULE}"
         fi
     fi
 }
 
-function has_gsettings_session() {
+has_gsettings_session() {
     [ -n "${DBUS_SESSION_BUS_ADDRESS}" ] \
-    && [[ "${DBUS_SESSION_BUS_ADDRESS}" != autolaunch:* ]] \
+    && [ "${DBUS_SESSION_BUS_ADDRESS}" != autolaunch:* ] \
     && [ -d "${XDG_RUNTIME_DIR}" ]
 }
 
-function call_gsettings() {
+call_gsettings() {
     (! has_gsettings_session) && return
 
     if [ -z "${SSH_CLIENT}" ] && [ -z "${SSH_TTY}" ]; then
@@ -420,9 +418,9 @@ function call_gsettings() {
     fi
 }
 
-function get_gsetting() {
+get_gsetting() {
     (! ${HAS_GUI}) && return
-    [[ ${UID} -eq 0 ]] && return
+    [ "${UID}" -eq 0 ] && return
     (! has_gsettings_session) && return
     (! $(does_bin_exist "gsettings")) && return
 
@@ -432,7 +430,7 @@ function get_gsetting() {
     call_gsettings get "${SCHEMA}" "${PROPERTY}" | sed "s/^'\(.*\)'$/\1/g"
 }
 
-function set_gsettings() {
+set_gsettings() {
     local SCHEMA="${1}" && shift
 
     if [ "$(( $# % 2))" -ne 0 ]; then
@@ -452,15 +450,15 @@ function set_gsettings() {
     done
 }
 
-function set_gsetting() {
+set_gsetting() {
     (! ${HAS_GUI}) && return
-    [[ ${UID} -eq 0 ]] && return
+    [ "${UID}" -eq 0 ] && return
     (! has_gsettings_session) && return
     (! does_bin_exist "gsettings") && return
 
     local SCHEMA="${1}"
     local PROPERTY="${2}"
-    local VALUE="${@:3}"
+    local VALUE=""; [ $# -gt 2 ] && shift 2 && VALUE="$*"
     local CURRENT_VALUE=""
 
     if [ -d "${HOME_VAR_APP}/${SCHEMA}" ]; then
@@ -500,7 +498,7 @@ function set_gsetting() {
     fi
 }
 
-function set_gsetting_flatpak() {
+set_gsetting_flatpak() {
     (! ${HAS_GUI}) && return
 
     local APP="${1}"
@@ -514,7 +512,7 @@ function set_gsetting_flatpak() {
     set_config_value "${KEYFILE_PATH}" "${PROPERTY}" "${VALUE}"
 }
 
-function get_launcher_entry_section_bounds() {
+get_launcher_entry_section_bounds() {
     local FILE="${1}"
     local SECTION="${2}"
 
@@ -541,7 +539,7 @@ function get_launcher_entry_section_bounds() {
     ' "${FILE}"
 }
 
-function set_launcher_entries() {
+set_launcher_entries() {
     local FILE="${1}" && shift
 
     if [ ! -f "${FILE}" ]; then
@@ -563,7 +561,7 @@ function set_launcher_entries() {
     done
 }
 
-function set_launcher_entry() {
+set_launcher_entry() {
     local FILE="${1}"
     local KEY="${2}"
     local VAL="${3}"
@@ -573,10 +571,12 @@ function set_launcher_entry() {
         return
     fi
 
-    if grep -q "/" <<< "${KEY}"; then
-        SECTION=$(awk -F'/' '{print $1}' <<< "${KEY}")
-        KEY=$(awk -F'/' '{print $2}' <<< "${KEY}")
-    fi
+    case ${KEY} in
+    */*)
+        SECTION=$(printf '%s\n' "${KEY}" | awk -F'/' '{print $1}')
+        KEY=$(printf '%s\n' "${KEY}" | awk -F'/' '{print $2}')
+        ;;
+    esac
 
     local FILE_PATH_RAW="$(get_symlink_target "${FILE}")"
 
@@ -591,10 +591,12 @@ function set_launcher_entry() {
     local KEY_ID=$(echo "${KEY}" | sed -e 's/^\([^\[]*\).*/\1/g' -e 's/\s//g')
     local KEY_LANGUAGE=$(echo "${KEY}" | sed -e 's/^'"${KEY_ID}"'//g' -e 's/\s//g' -e 's/^.\(.*\).$/\1/g')
 
-    if [[ "$KEY" == *'Categories'* ]]; then
+    case $KEY in
+    *Categories*)
         VAL="${VAL%;};"
         VAL=$(echo "${VAL}" | sed 's/;;*/;/g')
-    fi
+        ;;
+    esac
 
     if [ "${KEY_ID}" != "FullName" ]; then
         local KEY_ESC="${KEY}"
@@ -614,9 +616,9 @@ function set_launcher_entry() {
             append_line "${FILE}" ''
         fi
 
-        if read -r SECTION_FIRST_LINE SECTION_LAST_LINE <<< "$(get_launcher_entry_section_bounds "${FILE}" "${SECTION}")"; then
-            :
-        fi
+        SECTION_BOUNDS="$(get_launcher_entry_section_bounds "${FILE}" "${SECTION}")"
+        SECTION_FIRST_LINE=$(printf '%s\n' "${SECTION_BOUNDS}" | awk '{print $1}')
+        SECTION_LAST_LINE=$(printf '%s\n' "${SECTION_BOUNDS}" | awk '{print $2}')
 
         if [ -z "${SECTION_FIRST_LINE}" ] || [ -z "${SECTION_LAST_LINE}" ]; then
             SECTION_FIRST_LINE=1
@@ -626,10 +628,10 @@ function set_launcher_entry() {
         local SECTION_CONTENTS
         SECTION_CONTENTS=$(sed -n "${SECTION_FIRST_LINE},${SECTION_LAST_LINE}p" "${FILE}")
 
-        if ! grep -q "^${KEY_ESC}=\(${VAL}\|${VAL_ESC_GREP}\)$" <<< "${SECTION_CONTENTS}" \
-        || grep -q "^${KEY_ESC}=$" <<< "${SECTION_CONTENTS}"; then
+        if ! printf '%s\n' "${SECTION_CONTENTS}" | grep -q "^${KEY_ESC}=\(${VAL}\|${VAL_ESC_GREP}\)$" \
+        || printf '%s\n' "${SECTION_CONTENTS}" | grep -q "^${KEY_ESC}=$"; then
             # If it needs to be updated
-            if grep -q "^${KEY_ESC}=" <<< "${SECTION_CONTENTS}"; then
+            if printf '%s\n' "${SECTION_CONTENTS}" | grep -q "^${KEY_ESC}="; then
                 # If it needs to be removed
                 if [ -z "${VAL}" ]; then
                     run_as_su sed -i ''"${SECTION_FIRST_LINE}"','"${SECTION_LAST_LINE}"' {/^'"${KEY_ESC}"'=.*$/d}' "${FILE_PATH_RAW}"
@@ -654,41 +656,41 @@ function set_launcher_entry() {
     fi
 
 
-    if [[ "${KEY_ID}" == "Name" ]]; then
+    if [ "${KEY_ID}" = "Name" ]; then
         set_launcher_entry_for_language "${FILE}" "${KEY_LANGUAGE}" "${SECTION}/Name" "${VAL}"
-        #if [[ "${KEY_LANGUAGE}" == "en"* ]]; then
+        #if [ "${KEY_LANGUAGE}" = en* ]; then
         #    set_launcher_entry "${FILE}" "${SECTION}/GenericName" "${VAL}"
         #else
         #    set_launcher_entry_for_language "${FILE}" "${KEY_LANGUAGE}" "${SECTION}/GenericName" "${VAL}"
         #fi
-    elif [[ "${KEY_ID}" == "FullName" ]]; then
+    elif [ "${KEY_ID}" = "FullName" ]; then
         set_launcher_entry_for_language "${FILE}" "${KEY_LANGUAGE}" "${SECTION}/X-GNOME-${KEY_ID}" "${VAL}"
         set_launcher_entry_for_language "${FILE}" "${KEY_LANGUAGE}" "${SECTION}/X-MATE-${KEY_ID}" "${VAL}"
-    elif [[ "${KEY_ID}" == "Comment" ]] \
-      || [[ "${KEY_ID}" == "GenericName" ]] \
-      || [[ "${KEY_ID}" == "Icon" ]] \
-      || [[ "${KEY_ID}" == "Keywords" ]]; then
+    elif [ "${KEY_ID}" = "Comment" ] \
+      || [ "${KEY_ID}" = "GenericName" ] \
+      || [ "${KEY_ID}" = "Icon" ] \
+      || [ "${KEY_ID}" = "Keywords" ]; then
         set_launcher_entry_for_language "${FILE}" "${KEY_LANGUAGE}" "${SECTION}/${KEY_ID}" "${VAL}"
     fi
 }
 
-function set_launcher_entry_for_language() {
+set_launcher_entry_for_language() {
     local FILE="${1}"
     local LANGUAGE="${2}"
     local KEY="${3}"
     local VALUE="${4}"
 
     if [ -z "${LANGUAGE}" ] \
-    || [[ "${LANGUAGE}" == "en" ]]; then
+    || [ "${LANGUAGE}" = "en" ]; then
         set_launcher_entry_english "${FILE}" "${KEY}" "${VALUE}"
-    elif [[ "${LANGUAGE}" == "es" ]]; then
+    elif [ "${LANGUAGE}" = "es" ]; then
         set_launcher_entry_spanish "${FILE}" "${KEY}" "${VALUE}"
-    elif [[ "${LANGUAGE}" == "ro" ]]; then
+    elif [ "${LANGUAGE}" = "ro" ]; then
         set_launcher_entry_romanian "${FILE}" "${KEY}" "${VALUE}"
     fi
 }
 
-function set_launcher_entry_for_locales() {
+set_launcher_entry_for_locales() {
     local FILE="${1}"
     local KEY="${2}"
     local VALUE="${3}"
@@ -701,7 +703,7 @@ function set_launcher_entry_for_locales() {
     done
 }
 
-function set_launcher_entry_english() {
+set_launcher_entry_english() {
     local FILE="${1}"
     local KEY="${2}"
     local VAL="${*:3}"
@@ -710,7 +712,7 @@ function set_launcher_entry_english() {
         en_AU en_CA en_GB en_NZ en_US en_ZA
 }
 
-function set_launcher_entry_romanian() {
+set_launcher_entry_romanian() {
     local FILE="${1}"
     local KEY="${2}"
     local VAL="${*:3}"
@@ -718,7 +720,7 @@ function set_launcher_entry_romanian() {
     set_launcher_entry_for_locales "${FILE}" "${KEY}" "${VAL}" \
         ro_RO ro_MD
 }
-function set_launcher_entry_spanish() {
+set_launcher_entry_spanish() {
     local FILE="${1}"
     local KEY="${2}"
     local VAL="${*:3}"
@@ -727,7 +729,7 @@ function set_launcher_entry_spanish() {
         es_AR es_CL es_ES es_MX
 }
 
-function create_launcher() {
+create_launcher() {
     local FILE_PATH="${1}"
     local FILE_NAME="${FILE_PATH##*/}"
     local FILE_LABEL="${FILE_NAME%.*}"
@@ -754,7 +756,7 @@ function create_launcher() {
     fi
 }
 
-function get_directory_icon() {
+get_directory_icon() {
     local DIRECTORY_PATH="${1}"
 
     ! does_directory_exist "${DIRECTORY_PATH}" && return
@@ -762,7 +764,7 @@ function get_directory_icon() {
     gio info -a 'metadata::custom-icon-name' "${DIRECTORY_PATH}" | awk -F': ' '/custom-icon-name/ {print $2}'
 }
 
-function set_directory_icon() {
+set_directory_icon() {
     local DIRECTORY_PATH="${1}"
     local ICON_NAME="${2}"
 
@@ -771,8 +773,9 @@ function set_directory_icon() {
     local CURRENT_ICON
     CURRENT_ICON="$(get_directory_icon "${DIRECTORY_PATH}")"
 
-    if [[ "${CURRENT_ICON}" != "${ICON_NAME}" ]]; then
-        echo -e "Setting the icon of \e[0;33m${DIRECTORY_PATH}\e[0m to \e[0;33m${ICON_NAME}\e[0m..."
+    if [ "${CURRENT_ICON}" != "${ICON_NAME}" ]; then
+        printf '%b
+' "Setting the icon of \e[0;33m${DIRECTORY_PATH}\e[0m to \e[0;33m${ICON_NAME}\e[0m..."
         gio set "${DIRECTORY_PATH}" metadata::custom-icon-name "${ICON_NAME}"
     fi
 }

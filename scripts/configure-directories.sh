@@ -1,10 +1,10 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
-function update_hidden_files_config_if_needed() {
+update_hidden_files_config_if_needed() {
     local CONFIG_FILE_NAME="${1}"
     local DESTINATION_DIR="${2}"
 

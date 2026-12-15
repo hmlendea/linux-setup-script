@@ -1,13 +1,13 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_DIR}/common/common.sh"
-source "${REPO_SCRIPTS_DIR}/common/package-management.sh"
-source "${REPO_SCRIPTS_DIR}/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_DIR}/common/common.sh"
+. "${REPO_SCRIPTS_DIR}/common/package-management.sh"
+. "${REPO_SCRIPTS_DIR}/common/system-info.sh"
 
-INSTALL_PARTITION_EDITORS=false
+readonly INSTALL_PARTITION_EDITORS=false
 
-function get_latest_github_release_assets() {
+get_latest_github_release_assets() {
     curl -Ls "https://api.github.com/repos/${1}/releases/latest" | \
         grep "browser_download_url" | \
         cut -d "\"" -f 4
@@ -18,10 +18,13 @@ function get_latest_github_release_assets() {
 ##############
 install_native_packages 'coreutils' 'curl' 'wget'
 
-if ! [[ ${DEVICE_MODEL} =~ 'iPhone' ]]; then
+case ${DEVICE_MODEL} in
+    *iPhone*) ;;
+    *)
     install_native_package 'most'
     install_native_package 'bat'
-fi
+    ;;
+    esac
 
 if [ "${DISTRO_FAMILY}" = 'Android' ]; then
     [ -f '/sbin/su' ] && install_native_package 'tsu'
@@ -162,7 +165,7 @@ fi
 ### Power Management ###
 ########################
 if [ "${CHASSIS_TYPE}" = 'Laptop' ] \
-&& ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+&& ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
     install_native_package 'acpi'
     install_native_package 'tlp'
 
@@ -194,20 +197,20 @@ if [ "${DISTRO_FAMILY}" = 'Debian' ]; then
     install_native_package 'wakeonlan'
 fi
 
-if [[ "${DISTRO_FAMILY}" == "Arch" ]]; then
+if [ "${DISTRO_FAMILY}" = "Arch" ]; then
     install_native_packages 'ethtool' 'wireless_tools' 'iw' 'iwd'
 fi
 
 if [ "${CHASSIS_TYPE}" = 'Laptop' ] \
 || [ "${CHASSIS_TYPE}" = 'Phone' ]; then
-    if ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+    if ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
         install_native_package 'chrony'
     fi
 fi
 
 if ${HAS_GUI}; then
     if [ "${OS}" = 'Linux' ] \
-    && ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+    && ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
         if [ "${DISTRO_FAMILY}" = 'Debian' ]; then
             install_native_package 'network-manager'
             install_native_package 'network-manager-openvpn'
@@ -377,8 +380,11 @@ if ${HAS_GUI}; then
         if [ "${DISTRO_FAMILY}" != 'Debian' ]; then
             install_native_package 'gnome-bluetooth'
         fi
-    elif ! [[ "${DEVICE_MODEL}" =~ 'iPhone' ]] \
-      && ! [[ "${DISTRO}" =~ 'WSL' ]] \
+    elif ! case ${DEVICE_MODEL} in
+        *iPhone*) true ;;
+        *) false ;;
+        esac \
+      && ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL' \
       && [ "${DISTRO_FAMILY}" != 'Android' ]; then
         install_native_package 'blueman'
     fi
@@ -388,7 +394,7 @@ fi
 ### Boot Loaders ###
 ####################
 if [ "${ARCH_FAMILY}" = 'x86' ] \
-&& ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+&& ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
     if [ "${CHASSIS_TYPE}" = 'Desktop' ] \
     || [ "${CHASSIS_TYPE}" = 'Laptop' ]; then
         install_native_package 'grub'
@@ -503,7 +509,7 @@ if [ "${ARCH_FAMILY}" = 'arm' ]; then
         fi
     fi
 elif [ "${ARCH_FAMILY}" = 'x86' ] \
-  && ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+  && ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
     if [ "${GPU_FAMILY}" = 'Intel' ]; then
         install_native_package 'intel-media-driver'
 
@@ -830,12 +836,15 @@ fi
 ### Text Editors ###
 ####################
 
-if [[ ${DEVICE_MODEL} =~ 'iPhone' ]]; then
+case ${DEVICE_MODEL} in
+    *iPhone*)
     install_native_package 'nano'
     install_native_package 'nano-syntax'
-else
+    ;;
+    *)
     install_native_package 'micro'
-fi
+    ;;
+    esac
 
 if [ "${DESKTOP_ENVIRONMENT}" = 'GNOME' ] \
 || [ "${DESKTOP_ENVIRONMENT}" = 'Phosh' ]; then

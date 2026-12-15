@@ -1,21 +1,21 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/package-management.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/package-management.sh"
 
-CLEAN_LOGS=true
-CLEAN_BROWSER_LOGS=false
+readonly CLEAN_LOGS=true
+readonly CLEAN_BROWSER_LOGS=false
 
 SYSTEM_FONTS_DIR="${ROOT_USR_SHARE}/fonts"
 
-function remove_locales_from_directories() {
+remove_locales_from_directories() {
     for DIRECTORY in "${@}"; do
         remove_locales_from_directory "${DIRECTORY}"
     done
 }
 
-function remove_locales_from_directory() {
+remove_locales_from_directory() {
     local DIRECTORY="${1%/}"
 
     [ ! -d "${DIRECTORY}" ] && return
@@ -585,7 +585,7 @@ remove "${XDG_DATA_HOME}/applications/wine-"*
 
 [ "${NPM_CONFIG_USERCONFIG}" != "${HOME}/.npmrc" ] && remove "${HOME}/.npmrc"
 [ -f "${XDG_DATA_HOME}/wget/hosts" ] && remove "${HOME}/.wget-hsts"
-[ -f "${HOME}/.bash_logout" ] && [[ -z "$(grep -v '^\s*#.*$' ${HOME}/.bash_logout)" ]] && remove "${HOME}/.bash_logout"
+[ -f "${HOME}/.bash_logout" ] && [ -z "$(grep -v '^\s*#.*$' ${HOME}/.bash_logout)" ] && remove "${HOME}/.bash_logout"
 
 # Redundant home directories
 [ -d "${XDG_CACHE_HOME}/nuget/packages" ]   && remove "${HOME}/.nuget/packages"
@@ -718,9 +718,10 @@ done
 
 # Unwanted files in the Downloads dir, by extension
 if [ -d "${XDG_DOWNLOAD_DIR}" ]; then
-    while IFS='' read -r -d '' UNWANTED_FILE; do
+    find "${XDG_DOWNLOAD_DIR}" -maxdepth 1 -type f -iregex ".*\.\(ica\|torrent\)$" -print |
+    while IFS= read -r UNWANTED_FILE; do
         remove "${UNWANTED_FILE}"
-    done < <(find "${XDG_DOWNLOAD_DIR}" -maxdepth 1 -type f -iregex ".*\.\(ica\|torrent\)$" -print0)
+    done
 fi
 
 # Unwanted application launchers

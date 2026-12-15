@@ -62,7 +62,7 @@ check_syntax() {
     log_info "Checking bash syntax..."
 
     for script in scripts/**/*.sh scripts/common/*.sh; do
-        bash -n "${script}" || {
+        sh -n "${script}" || {
             log_error "Syntax error in ${script}"
             return 1
         }
@@ -306,7 +306,7 @@ jobs:
       - name: Syntax check
         run: |
           for script in scripts/**/*.sh scripts/common/*.sh; do
-            bash -n "$script"
+            sh -n "$script"
           done
 
       - name: Run tests

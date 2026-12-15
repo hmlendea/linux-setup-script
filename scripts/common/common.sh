@@ -1,21 +1,19 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-    source "scripts/common/filesystem.sh"
-    source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
-fi
+#!/bin/sh
 
-function run_as_su() {
-    if [[ "${UID}" -eq 0 ]]; then
+run_as_su() {
+    if [ "${UID}" -eq 0 ]; then
         "${@}"
     elif ${HAS_SU_PRIVILEGES}; then
-        if [[ "${DISTRO_FAMILY}" == 'Android' ]]; then
+        if [ "${DISTRO_FAMILY}" = 'Android' ]; then
             local SU_COMMAND=''
             local SU_ARG=''
             local SU_QUOTED_ARG=''
 
             for SU_ARG in "${@}"; do
-                printf -v SU_QUOTED_ARG '%q' "${SU_ARG}"
+                case ${SU_ARG} in
+                    *[!A-Za-z0-9_,.:/@%+\-]*) SU_QUOTED_ARG="'${SU_ARG}'" ;;
+                    *) SU_QUOTED_ARG=${SU_ARG} ;;
+                esac
                 SU_COMMAND="${SU_COMMAND:+${SU_COMMAND} }${SU_QUOTED_ARG}"
             done
 
@@ -29,7 +27,7 @@ function run_as_su() {
     fi
 }
 
-function get_preferred_script_shell() {
+get_preferred_script_shell() {
     if does_bin_exist "bash"; then
         echo "bash"
     elif does_bin_exist "zsh"; then
@@ -39,23 +37,23 @@ function get_preferred_script_shell() {
     fi
 }
 
-function run_script() {
+run_script() {
     local SCRIPT_PATH="${1:-}"
     local SHELL_BIN=""
 
-    echo -e "Executing as \e[1;94m${USER}\e[0;39m: '${SCRIPT_PATH}'..."
+    printf '%b\n' "Executing as \e[1;94m${USER}\e[0;39m: '${SCRIPT_PATH}'..."
 
     SHELL_BIN="$(get_preferred_script_shell)"
     "${SHELL_BIN}" "${@}"
 }
 
-function run_script_as_su() {
+run_script_as_su() {
     ! ${HAS_SU_PRIVILEGES} && return
 
     local SCRIPT_PATH="${1:-}"
     local SHELL_BIN=""
 
-    echo -e "Executing as \e[1;91mroot\e[0;39m: '${SCRIPT_PATH}'..."
+    printf '%b\n' "Executing as \e[1;91mroot\e[0;39m: '${SCRIPT_PATH}'..."
 
     SHELL_BIN="$(get_preferred_script_shell)"
     run_as_su "${SHELL_BIN}" "${@}"

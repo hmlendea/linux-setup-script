@@ -1,14 +1,15 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/package-management.sh"
-source "${REPO_DIR}/scripts/common/service-management.sh"
-source "${REPO_DIR}/scripts/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/package-management.sh"
+. "${REPO_DIR}/scripts/common/service-management.sh"
+. "${REPO_DIR}/scripts/common/system-info.sh"
 
 DEVICE_MODEL="$(get_device_model)"
 
-if [[ "${DEVICE_MODEL}" =~ 'Argon ONE UP' ]]; then
+case ${DEVICE_MODEL} in
+    *'Argon ONE UP'*)
     WORKING_DIRECTORY="$(pwd)"
 
     if ! ls "${ROOT_USR_SRC}"/oneUpPower-* >/dev/null 2>&1; then
@@ -32,4 +33,5 @@ if [[ "${DEVICE_MODEL}" =~ 'Argon ONE UP' ]]; then
     fi
 
     disable_service 'argononeupd'
-fi
+    ;;
+    esac

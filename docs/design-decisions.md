@@ -2,16 +2,16 @@
 
 This document records key architectural and design choices with their rationale.
 
-## 1. Bash as Implementation Language
+## 1. POSIX shell as Implementation Language
 
-**Decision**: All scripts written in Bash (not Python, Ansible, etc.)
+**Decision**: All scripts written in POSIX `sh` (not Bash, Python, Ansible, etc.)
 
 **Rationale**:
 - Universal availability on all target platforms (including minimal Alpine, Android/Termux)
 - No runtime dependencies beyond standard POSIX utilities
 - Direct system interaction (file ops, process management, privilege escalation) is idiomatic
 - Easy to debug and modify on target machines without development toolchain
-- `run.sh` can execute on fresh install with only `bash` package
+- `run.sh` can execute on fresh install with only a POSIX `sh`
 
 **Trade-offs**:
 - Complex data structures require workarounds (associative arrays in Bash 4+)
@@ -26,7 +26,7 @@ This document records key architectural and design choices with their rationale.
 - Guarantees correct dependency ordering (repos → packages → config → system)
 - Single entry point for users; no need to remember script sequence
 - Atomic "full provisioning" operation; partial runs via individual scripts
-- Failure isolation: individual script failures don't halt `run.sh` (`run.sh` uses `set -uo pipefail` without `-e`; entry scripts use `set -euo pipefail`)
+- Failure isolation: individual script failures don't halt `run.sh` (`run.sh` uses `set -u` without `-e`; entry scripts use `set -eu`)
 
 **Trade-offs**:
 - Long execution time for full run (~10-30 minutes)
@@ -226,7 +226,7 @@ on `get_theme()`, `get_theme_mode()`, screen resolution, and DPI
 **Decision**: Scripts executed directly; no compilation, packaging, or CI/CD
 
 **Rationale**:
-- Bash scripts are source = artifact
+- POSIX shell scripts are source = artifact
 - Provisioning runs on target machine, not build server
 - Version control is the deployment mechanism
 - Zero infrastructure required

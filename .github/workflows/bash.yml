@@ -14,5 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v2
 
-      - name: Run a one-line script
-        run: shopt -s globstar nullglob; shellcheck **/*.sh --severity error
+      - name: Check POSIX shell syntax and ShellCheck (sh)
+        run: |
+          find . -name '*.sh' -not -path './.git/*' -exec sh -n {} +
+          find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck --shell=sh --severity=error

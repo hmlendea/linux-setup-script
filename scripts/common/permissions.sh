@@ -1,9 +1,6 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
+#!/bin/sh
 
-function set_linux_permission() {
+set_linux_permission() {
     local APPLICATION="${1}" && shift
 
     if [ "$(( $# % 2))" -ne 0 ]; then
@@ -96,7 +93,7 @@ function set_linux_permission() {
     fi
 }
 
-function get_flatpak_permission() {
+get_flatpak_permission() {
     local PACKAGE="${1}"
     local TABLE="${2}"
     local OBJECT="${3}"
@@ -104,7 +101,7 @@ function get_flatpak_permission() {
     flatpak permission-show "${PACKAGE}" | grep "^${TABLE}\s${OBJECT}\s" | awk '{print $4}'
 }
 
-function get_flatpak_metadata_value() {
+get_flatpak_metadata_value() {
     local METADATA_FILE="${1}"
     local FIELD="${2}"
 
@@ -113,7 +110,7 @@ function get_flatpak_metadata_value() {
     grep "^${FIELD}=" "${METADATA_FILE}" | awk -F'=' '{print $2}'
 }
 
-function set_flatpak_permission() {
+set_flatpak_permission() {
     local PACKAGE="${1}"
     local TABLE="${2}"
     local OBJECT="${3}"
@@ -137,11 +134,11 @@ function set_flatpak_permission() {
 
     if [ "${VALUE}" != "${CURRENT_VALUE}" ]; then
         flatpak permission-set "${TABLE}" "${OBJECT}" "${PACKAGE}" "${VALUE}"
-        echo -e "\e[0;33m${PACKAGE}\e[0m permission \e[0;32m${OBJECT}\e[0m >>> ${VALUE}"
+        printf '%b\n' "\e[0;33m${PACKAGE}\e[0m permission \e[0;32m${OBJECT}\e[0m >>> ${VALUE}"
     fi
 }
 
-function get_flatpak_shared() {
+get_flatpak_shared() {
     local APPLICATION="${1}"
     local OBJECT="${2}"
 
@@ -159,7 +156,7 @@ function get_flatpak_shared() {
     return 1 # False
 }
 
-function set_flatpak_shared() {
+set_flatpak_shared() {
     local APPLICATION="${1}"
     local OBJECT="${2}"
     local STATE="${3}"
@@ -185,12 +182,12 @@ function set_flatpak_shared() {
 
         SHARED_OBJECTS_ESCAPED=$(printf '%s' "${SHARED_OBJECTS}" | sed -e 's/[\\/&]/\\&/g')
 
-        echo -e "\e[0;33m${APPLICATION}\e[0m permission \e[0;32m${OBJECT}\e[0m >>> ${STATE}"
+        printf '%b\n' "\e[0;33m${APPLICATION}\e[0m permission \e[0;32m${OBJECT}\e[0m >>> ${STATE}"
         run_as_su sed -i "s/^shared=.*/shared=${SHARED_OBJECTS_ESCAPED}/g" "${METADATA_FILE}"
     done
 }
 
-function get_android_permission() {
+get_android_permission() {
     local PACKAGE="${1}"
     local PERMISSION="${2}"
     local STATE='false'
@@ -205,7 +202,7 @@ function get_android_permission() {
     echo "${STATE}"
 }
 
-function toggle_android_permission() {
+toggle_android_permission() {
     local PACKAGE="${1}"
     local PERMISSION="${2}"
     local VALUE="${3}"
@@ -213,8 +210,8 @@ function toggle_android_permission() {
 
     CURRENT_VALUE=$(get_android_permission "${PACKAGE}" "${PERMISSION}")
 
-    if [[ "${VALUE}" != "${CURRENT_VALUE}" ]]; then
-        echo -e "\e[0;33m${PACKAGE}\e[0m permission \e[0;32m${PERMISSION}\e[0m >>> ${VALUE}"
+    if [ "${VALUE}" != "${CURRENT_VALUE}" ]; then
+        printf '%b\n' "\e[0;33m${PACKAGE}\e[0m permission \e[0;32m${PERMISSION}\e[0m >>> ${VALUE}"
         if [ "${VALUE}" = 'true' ]; then
             call_android_package_manager grant "${PACKAGE}" "${PERMISSION}"
         else
@@ -223,7 +220,7 @@ function toggle_android_permission() {
     fi
 }
 
-function set_android_permission() {
+set_android_permission() {
     local PACKAGE="${1}" && shift
 
     ! is_android_package_installed "${PACKAGE}" && return
@@ -301,7 +298,7 @@ function set_android_permission() {
     done
 }
 
-function get_flatpak_filesystem() {
+get_flatpak_filesystem() {
     local APPLICATION="${1}"
     local FILESYSTEM="${2}"
 
@@ -319,7 +316,7 @@ function get_flatpak_filesystem() {
     return 1
 }
 
-function set_flatpak_device() {
+set_flatpak_device() {
     local APPLICATION="${1}"
     local DEVICE="${2}"
     local STATE="${3}"
@@ -345,12 +342,12 @@ function set_flatpak_device() {
 
         DEVICES_ESCAPED=$(printf '%s' "${DEVICES}" | sed -e 's/[\\/&]/\\&/g')
 
-        echo -e "\e[0;33m${APPLICATION}\e[0m device \e[0;32m${DEVICE}\e[0m >>> ${STATE}"
+        printf '%b\n' "\e[0;33m${APPLICATION}\e[0m device \e[0;32m${DEVICE}\e[0m >>> ${STATE}"
         run_as_su sed -i "s/^devices=.*/devices=${DEVICES_ESCAPED}/g" "${METADATA_FILE}"
     done
 }
 
-function set_flatpak_filesystem() {
+set_flatpak_filesystem() {
     local APPLICATION="${1}"
     local FILESYSTEM="${2}"
     local STATE="${3}"
@@ -377,12 +374,12 @@ function set_flatpak_filesystem() {
 
         FILESYSTEMS_ESCAPED=$(printf '%s' "${FILESYSTEMS}" | sed -e 's/[\\/&]/\\&/g')
 
-        echo -e "\e[0;33m${APPLICATION}\e[0m filesystem \e[0;32m${FILESYSTEM}\e[0m >>> ${STATE}"
+        printf '%b\n' "\e[0;33m${APPLICATION}\e[0m filesystem \e[0;32m${FILESYSTEM}\e[0m >>> ${STATE}"
         run_as_su sed -i "s/^filesystems=.*/filesystems=${FILESYSTEMS_ESCAPED}/g" "${METADATA_FILE}"
     done
 }
 
-function get_flatpak_socket() {
+get_flatpak_socket() {
     local APPLICATION="${1}"
     local SOCKET="${2}"
 
@@ -400,7 +397,7 @@ function get_flatpak_socket() {
     return 1 # False
 }
 
-function set_flatpak_socket() {
+set_flatpak_socket() {
     local APPLICATION="${1}"
     local SOCKET="${2}"
     local STATE="${3}"
@@ -426,7 +423,7 @@ function set_flatpak_socket() {
 
         SOCKETS_ESCAPED=$(printf '%s' "${SOCKETS}" | sed -e 's/[\\/&]/\\&/g')
 
-        echo -e "\e[0;33m${APPLICATION}\e[0m socket \e[0;32m${SOCKET}\e[0m >>> ${STATE}"
+        printf '%b\n' "\e[0;33m${APPLICATION}\e[0m socket \e[0;32m${SOCKET}\e[0m >>> ${STATE}"
         run_as_su sed -i "s/^sockets=.*/sockets=${SOCKETS_ESCAPED}/g" "${METADATA_FILE}"
     done
 }

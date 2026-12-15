@@ -1,18 +1,18 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
-function announce_packages_update {
+announce_packages_update() {
     local PACKAGES_CATEGORY="${1}"
 
     echo ''
-    echo -e "Updating the \e[0;32m${PACKAGES_CATEGORY} packages\e[0m ..."
+    printf '%b\n' "Updating the \e[0;32m${PACKAGES_CATEGORY} packages\e[0m ..."
 }
 
-function update_system_packages() {
+update_system_packages() {
     if [ "${DISTRO_FAMILY}" = 'Alpine' ] \
     || [ "${DISTRO_FAMILY}" = 'Android' ] \
     || [ "${DISTRO_FAMILY}" = 'Debian' ] \
@@ -23,7 +23,7 @@ function update_system_packages() {
     fi
 }
 
-function filter_gnome_extension_update_output() {
+filter_gnome_extension_update_output() {
     grep -v 'The extension is up-to-date' | \
       grep -v 'Searching extensions.gnome.org' | \
       grep -v 'Extension not available for GNOME Shell [0-9]' | \
@@ -34,7 +34,7 @@ function filter_gnome_extension_update_output() {
 }
 
 if ! is_distro_immutable; then
-    echo -e 'Updating the \e[0;32msystem packages\e[0m ...'
+    printf '%b\n' 'Updating the \e[0;32msystem packages\e[0m ...'
 
     announce_packages_update 'system'
     update_system_packages

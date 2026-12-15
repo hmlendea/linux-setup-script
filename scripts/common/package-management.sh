@@ -1,15 +1,12 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
 GLOBAL_GS_EXTENSIONS_DIR="${ROOT_USR_SHARE}/gnome-shell/extensions"
 LOCAL_GS_EXTENSIONS_DIR="${XDG_DATA_HOME}/gnome-shell/extensions"
 
-function call_package_manager() {
+call_package_manager() {
     if [ "${DISTRO_FAMILY}" = "Arch" ]; then
         if [ "${UID}" != '0' ]; then
             if [ -f "${ROOT_USR_BIN}/paru" ]; then
@@ -34,19 +31,19 @@ function call_package_manager() {
     fi
 }
 
-function call_android_package_manager() {
+call_android_package_manager() {
     run_as_su pm ${*}
 }
 
-function call_cargo() {
+call_cargo() {
     cargo ${*}
 }
 
-function call_flatpak() {
+call_flatpak() {
     flatpak ${*} --assumeyes
 }
 
-function call_vscode() {
+call_vscode() {
     if does_bin_exist 'com.visualstudio.code'; then
         com.visualstudio.code ${*}
     elif does_bin_exist 'codium'; then
@@ -58,12 +55,12 @@ function call_vscode() {
     fi
 }
 
-function call_gnome_extensions() {
+call_gnome_extensions() {
     local EXTENSION="${1}" && shift
     local EXTENSION_ID="${EXTENSION%%/*}"
     local UUID=""
 
-    if ! [[ ${EXTENSION_ID} =~ ^[0-9]+$ ]]; then
+    if ! printf '%s\n' "${EXTENSION_ID}" | grep -qE '^[0-9]+$'; then
         echo " !!! Invalid extension ID format: ${EXTENSION}"
         return 1
     fi
@@ -151,7 +148,7 @@ function call_gnome_extensions() {
     }
 }
 
-function is_package_installed() {
+is_package_installed() {
     local PACKAGE="${1}"
 
     if [ "${OS}" = 'Android' ]; then
@@ -166,7 +163,7 @@ function is_package_installed() {
     return 1
 }
 
-function is_native_package_installed() {
+is_native_package_installed() {
 	local PACKAGE_NAME="${1}"
 
     if [ "${DISTRO_FAMILY}" = 'Alpine' ]; then
@@ -191,7 +188,7 @@ function is_native_package_installed() {
     return 1
 }
 
-function is_android_package_installed() {
+is_android_package_installed() {
     [ "${DISTRO_FAMILY}" != 'Android' ] && return 1
 
     local PACKAGE="${1}"
@@ -203,13 +200,13 @@ function is_android_package_installed() {
     fi
 }
 
-function is_cargo_package_installed() {
+is_cargo_package_installed() {
     local PACKAGE="${1}"
 
     call_cargo install --list | grep -q "^${PACKAGE} v"
 }
 
-function is_flatpak_installed() {
+is_flatpak_installed() {
     local PKG="${1}"
 
     local PACKAGE_NAME=$(echo "${PKG}" | awk -F"/" '{print $1}')
@@ -231,7 +228,7 @@ function is_flatpak_installed() {
     return 1 # False
 }
 
-function is_github_package_installed() {
+is_github_package_installed() {
     local PACKAGE_NAME="${1}"
 
     local PACKAGE_METADATA_DIR="${LINUX_SETUP_SCRIPT_PACKAGES_DIR}/${PACKAGE_NAME}"
@@ -247,7 +244,7 @@ function is_github_package_installed() {
     return 1
 }
 
-function get_gnome_shell_extension_uuid() {
+get_gnome_shell_extension_uuid() {
     local EXTENSION_ID="${1}"
     local EXTENSION_PAGE
     EXTENSION_PAGE=$(curl -Ls "https://extensions.gnome.org/extension/${EXTENSION_ID}/")
@@ -258,7 +255,7 @@ function get_gnome_shell_extension_uuid() {
         cut -d '"' -f2
 }
 
-function is_gnome_shell_extension_installed() {
+is_gnome_shell_extension_installed() {
     local EXTENSION="${1}"
     local EXTENSION_ID="${EXTENSION%%/*}"
     local UUID
@@ -270,7 +267,7 @@ function is_gnome_shell_extension_installed() {
     gnome-extensions list | grep -qx "${UUID}"
 }
 
-function is_steam_app_installed() {
+is_steam_app_installed() {
     local STEAM_APP_ID="${1}"
 
     if [ -f "${XDG_DATA_HOME}/Steam/steamapps/appmanifest_${STEAM_APP_ID}.acf" ]; then
@@ -281,7 +278,7 @@ function is_steam_app_installed() {
 }
 
 
-function is_vscode_extension_installed() {
+is_vscode_extension_installed() {
     local EXTENSION="${1}"
     local INSTALLED_EXTENSIONS=$(call_vscode --list-extensions)
 
@@ -292,14 +289,14 @@ function is_vscode_extension_installed() {
     fi
 }
 
-function is_webapp_installed() {
+is_webapp_installed() {
     local PACKAGE_NAME="${1}"
     local DESKTOP_FILE="${XDG_DATA_HOME}/applications/${PACKAGE_NAME}.desktop"
 
     [ -f "${DESKTOP_FILE}" ]
 }
 
-function is_native_package_required() {
+is_native_package_required() {
     local PACKAGE_NAME="${1}"
 
     if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
@@ -314,12 +311,12 @@ function is_native_package_required() {
     fi
 }
 
-function install_native_package() {
+install_native_package() {
 	local PACKAGE="${1}"
 
     is_native_package_installed "${PACKAGE}" && return
 
-    echo -e " >>> Installing native package: \e[0;33m${PACKAGE}\e[0m..."
+    printf '%b\n' " >>> Installing native package: \e[0;33m${PACKAGE}\e[0m..."
     if [ "${DISTRO_FAMILY}" = 'Alpine' ]; then
         call_package_manager add "${PACKAGE}"
     elif [ "${DISTRO_FAMILY}" = 'Arch' ]; then
@@ -331,18 +328,18 @@ function install_native_package() {
     fi
 }
 
-function install_native_packages() {
+install_native_packages() {
     for PACKAGE_NAME in "${@}"; do
         install_native_package "${PACKAGE_NAME}"
     done
 }
 
-function install_native_package_dependency() {
+install_native_package_dependency() {
 	local PACKAGE="${1}"
 
     is_native_package_installed "${PACKAGE}" && return
 
-    echo -e " >>> Installing native package dependency: \e[0;33m${PACKAGE}\e[0m..."
+    printf '%b\n' " >>> Installing native package dependency: \e[0;33m${PACKAGE}\e[0m..."
     if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
         call_package_manager -S --asexplicit "${PACKAGE}"
     elif [ "${DISTRO_FAMILY}" = 'Android' ] \
@@ -353,7 +350,7 @@ function install_native_package_dependency() {
     fi
 }
 
-function install_android_package() {
+install_android_package() {
     [ "${DISTRO_FAMILY}" != 'Android' ] && return
 
 	local PACKAGE="${1}"
@@ -363,17 +360,17 @@ function install_android_package() {
 
     is_android_package_installed "${PACKAGE_NAME}" && return
 
-    echo -e " >>> Installing Android package: \e[0;33m${PACKAGE_NAME}\e[0m..."
+    printf '%b\n' " >>> Installing Android package: \e[0;33m${PACKAGE_NAME}\e[0m..."
     call_android_package_manager install --user 0 "${PACKAGE}"
 }
 
-function install_android_remote_package() {
+install_android_remote_package() {
     [ "${DISTRO_FAMILY}" != 'Android' ] && return
 
     local PACKAGE_URL="${1}"
     local PACKAGE_NAME="${2}"
 
-    [ -n "${PACKAGE_NAME}" ] && PACKAGE_NAME=$(sed 's/\.apk$//g' <<< "${PACKAGE_NAME}")
+    [ -n "${PACKAGE_NAME}" ] && PACKAGE_NAME=$(printf '%s\n' "${PACKAGE_NAME}" | sed 's/\.apk$//g')
     [ -z "${PACKAGE_NAME}" ] && PACKAGE_NAME=$(echo "${PACKAGE_URL}" | sed 's/.*\/\([^\/]*\)\.apk.*/\1/g')
 
     is_android_package_installed "${PACKAGE_NAME}" && return
@@ -384,16 +381,16 @@ function install_android_remote_package() {
     install_android_package "${LOCAL_INSTALL_TEMP_DIR}/${PACKAGE_NAME}.apk"
 }
 
-function install_android_fdroid_package {
+install_android_fdroid_package() {
     local PACKAGE_NAME="${1}"
     local PACKAGE_INFO_JSON=$(curl -s "https://f-droid.org/api/v1/packages/${PACKAGE_NAME}")
-    local PACKAGE_LATEST_VERSIONCODE=$(jq '.packages | max_by(.versionCode).versionCode' <<< "${PACKAGE_INFO_JSON}")
+    local PACKAGE_LATEST_VERSIONCODE=$(printf '%s\n' "${PACKAGE_INFO_JSON}" | jq '.packages | max_by(.versionCode).versionCode')
     local APK_URL="https://f-droid.org/repo/${PACKAGE_NAME}_${PACKAGE_LATEST_VERSIONCODE}.apk"
 
     install_android_remote_package "${APK_URL}" "${PACKAGE_NAME}"
 }
 
-function install_android_github_package {
+install_android_github_package() {
     local PACKAGE_NAME="${1}"
     local REPOSITORY="${2}"
     local FILTER="${3}"
@@ -408,7 +405,7 @@ function install_android_github_package {
     install_android_remote_package "${APK_URL}" "${PACKAGE_NAME}"
 }
 
-function install_aur_package_manually() {
+install_aur_package_manually() {
 	local PKG="${1}"
 
 	is_native_package_installed "${PKG}" && return
@@ -419,7 +416,7 @@ function install_aur_package_manually() {
     [ ! -d "${LOCAL_INSTALL_TEMP_DIR}" ] && mkdir -p "${LOCAL_INSTALL_TEMP_DIR}"
 
     cd "${LOCAL_INSTALL_TEMP_DIR}"
-    echo -e ">>> Installing AUR package manually: \e[0;33m${PKG}\e[0m..."
+    printf '%b\n' ">>> Installing AUR package manually: \e[0;33m${PKG}\e[0m..."
 
     wget "${PKG_SNAPSHOT_URL}"
     tar xvf "${PKG}.tar.gz"
@@ -429,22 +426,24 @@ function install_aur_package_manually() {
     cd "${OLD_PWD}"
 }
 
-function install_cargo_package() {
+install_cargo_package() {
     local PACKAGE="${1}"
 
     is_cargo_package_installed "${PACKAGE}" && return
 
-    echo -e " >>> Installing cargo package: \e[0;33m${PACKAGE}\e[0m..."
+    printf '%b\n' " >>> Installing cargo package: \e[0;33m${PACKAGE}\e[0m..."
     call_cargo install "${PACKAGE}"
 }
 
-function get_latest_flatpak_ref() {
+get_latest_flatpak_ref() {
     local REMOTE="${1}"
     local PACKAGE="${2}"
     local ARCHITECTURE
     local REF
 
-    [[ "${PACKAGE}" == */* ]] && echo "${PACKAGE}" && return
+    case ${PACKAGE} in
+    */*) echo "${PACKAGE}"; return ;;
+    esac
 
     ARCHITECTURE="$(flatpak --default-arch)"
     REF=$(flatpak remote-ls \
@@ -456,10 +455,10 @@ function get_latest_flatpak_ref() {
         sort -V | \
         tail -n 1)
 
-    [[ -n "${REF}" ]] && echo "${REF}" || echo "${PACKAGE}"
+    [ -n "${REF}" ] && echo "${REF}" || echo "${PACKAGE}"
 }
 
-function install_flatpak() {
+install_flatpak() {
     local PACKAGE="${1}"
     local REMOTE='flathub'
 
@@ -473,11 +472,11 @@ function install_flatpak() {
     local INSTALLATION_METHOD='user'
     PACKAGE="$(get_latest_flatpak_ref "${REMOTE}" "${PACKAGE}")"
 
-    echo -e " >>> Installing ${INSTALLATION_METHOD} flatpak (${REMOTE}): \e[0;33m${PACKAGE}\e[0m (${REMOTE})..."
+    printf '%b\n' " >>> Installing ${INSTALLATION_METHOD} flatpak (${REMOTE}): \e[0;33m${PACKAGE}\e[0m (${REMOTE})..."
     call_flatpak install --${INSTALLATION_METHOD} "${REMOTE}" "${PACKAGE}"
 }
 
-function install_github_package() {
+install_github_package() {
     local PACKAGE_NAME="${1}"
     local REPOSITORY="${2}"
 
@@ -528,7 +527,7 @@ function install_github_package() {
         fi
     fi
 
-    echo -e " >>> Installing GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m (${VERSION})..."
+    printf '%b\n' " >>> Installing GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m (${VERSION})..."
 
     local TMP_FILE="${LOCAL_INSTALL_TEMP_DIR}/${PACKAGE_NAME}-${VERSION}.deb"
 
@@ -554,25 +553,25 @@ function install_github_package() {
     run_as_su sh -c "echo 'github' > '${PACKAGE_METADATA_DIR}/medium'"
 }
 
-function install_gnome_shell_extension() {
+install_gnome_shell_extension() {
     local EXTENSION="${1}"
 
     is_gnome_shell_extension_installed "${EXTENSION}" && return
 
-    echo -e " >>> Installing GNOME Shell extension: \e[0;33m${EXTENSION}\e[0m..."
+    printf '%b\n' " >>> Installing GNOME Shell extension: \e[0;33m${EXTENSION}\e[0m..."
     call_gnome_extensions "${EXTENSION}"
 }
 
-function install_vscode_package() {
+install_vscode_package() {
     local EXTENSION="${*}"
 
     is_vscode_extension_installed "${EXTENSION}" && return
 
-    echo -e " >>> Installing VS Code extension: \e[0;33m${EXTENSION}\e[0m..."
+    printf '%b\n' " >>> Installing VS Code extension: \e[0;33m${EXTENSION}\e[0m..."
     call_vscode --install-extension "${EXTENSION}"
 }
 
-function install_webapp() {
+install_webapp() {
     local URL="${1}"
 
     local DOMAIN
@@ -617,7 +616,7 @@ function install_webapp() {
 
     local DESKTOP_FILE="${XDG_DATA_HOME}/applications/${PACKAGE_NAME}.desktop"
 
-    echo -e " >>> Installing webapp: \e[0;33m${PACKAGE_NAME}\e[0m..."
+    printf '%b\n' " >>> Installing webapp: \e[0;33m${PACKAGE_NAME}\e[0m..."
 
     local EXEC_COMMAND
     EXEC_COMMAND="env GTK_THEME=$(get_theme):$(get_theme_mode) ${BROWSER}"
@@ -660,7 +659,7 @@ EOF
     fi
 }
 
-function uninstall_package() {
+uninstall_package() {
     local PACKAGE="${1}"
 
     if [ "${OS}" = 'Android' ]; then
@@ -673,12 +672,12 @@ function uninstall_package() {
     fi
 }
 
-function uninstall_native_package() {
-    for PACKAGE_NAME in ${*// /\n}; do
+uninstall_native_package() {
+    for PACKAGE_NAME in "$*"; do
         is_native_package_installed "${PACKAGE_NAME}" || return
         is_native_package_required "${PACKAGE_NAME}" && return
 
-        echo " >>> Uninstalling package: \e[0;33m${PACKAGE_NAME}\e[0m..."
+        printf '%b\n' " >>> Uninstalling package: \e[0;33m${PACKAGE_NAME}\e[0m..."
         if [ "${DISTRO_FAMILY}" = 'Alpine' ]; then
             call_package_manager del "${PACKAGE_NAME}"
         elif [ "${DISTRO_FAMILY}" = 'Arch' ]; then
@@ -691,49 +690,49 @@ function uninstall_native_package() {
     done
 }
 
-function uninstall_android_package() {
+uninstall_android_package() {
     [ "${DISTRO_FAMILY}" != 'Android' ] && return
 
-    for PACKAGE_NAME in ${*// /\n}; do
+    for PACKAGE_NAME in "$*"; do
         is_android_package_installed "${PACKAGE_NAME}" || return
 
-        echo -e " >>> Uninstalling Android package: \e[0;33m${PACKAGE_NAME}\e[0m..."
+        printf '%b\n' " >>> Uninstalling Android package: \e[0;33m${PACKAGE_NAME}\e[0m..."
         call_android_package_manager uninstall --user 0 "${PACKAGE_NAME}"
     done
 }
 
-function uninstall_cargo_package() {
+uninstall_cargo_package() {
     local PACKAGE="${1}"
 
     is_cargo_package_installed "${PACKAGE}" || return
 
-    echo -e " >>> Uninstalling cargo package: \e[0;33m${PACKAGE}\e[0m..."
+    printf '%b\n' " >>> Uninstalling cargo package: \e[0;33m${PACKAGE}\e[0m..."
     call_cargo uninstall "${PACKAGE}"
 }
 
-function uninstall_flatpak() {
+uninstall_flatpak() {
     local PACKAGE_NAME="${1}"
 
     ! is_flatpak_installed "${PACKAGE_NAME}" && return
 
-    echo -e " >>> Uninstalling flatpak: \e[0;33m${PACKAGE_NAME}\e[0m..."
+    printf '%b\n' " >>> Uninstalling flatpak: \e[0;33m${PACKAGE_NAME}\e[0m..."
     call_flatpak uninstall "${PACKAGE_NAME}"
 }
 
-function uninstall_github_package() {
+uninstall_github_package() {
     local PACKAGE_NAME="${1}"
     local PACKAGE_METADATA_DIR="${LINUX_SETUP_SCRIPT_PACKAGES_DIR}/${PACKAGE_NAME}"
 
     is_github_package_installed "${PACKAGE_NAME}" || return
 
-    echo -e " >>> Uninstalling GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m..."
+    printf '%b\n' " >>> Uninstalling GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m..."
 
     run_as_su apt remove -y "${PACKAGE_NAME}" 2>/dev/null
 
     remove "${PACKAGE_METADATA_DIR}"
 }
 
-function uninstall_gnome_shell_extension() {
+uninstall_gnome_shell_extension() {
     local INPUT="${1}"
     local EXTENSION_ID="${INPUT%%/*}"
     local EXTENSION_NAME="${INPUT#*/}"
@@ -744,13 +743,13 @@ function uninstall_gnome_shell_extension() {
     UUID=$(get_gnome_shell_extension_uuid "${EXTENSION_ID}")
     [ -z "${UUID}" ] && return
 
-    echo -e " >>> Uninstalling GNOME Shell extension: \e[0;33m${EXTENSION_NAME}\e[0m..."
+    printf '%b\n' " >>> Uninstalling GNOME Shell extension: \e[0;33m${EXTENSION_NAME}\e[0m..."
 
     gnome-extensions disable "${UUID}" 2>/dev/null
     gnome-extensions uninstall "${UUID}"
 }
 
-function update_github_package() {
+update_github_package() {
     local PACKAGE_NAME="${1}"
     local REPOSITORY="${2}"
 
@@ -779,18 +778,18 @@ function update_github_package() {
         return 0
     fi
 
-    echo -e " >>> Updating GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m (${CURRENT_VERSION} -> ${LATEST_VERSION})..."
+    printf '%b\n' " >>> Updating GitHub package: \e[0;33m${PACKAGE_NAME}\e[0m (${CURRENT_VERSION} -> ${LATEST_VERSION})..."
 
     install_github_package "${PACKAGE_NAME}" "${REPOSITORY}"
 }
 
-function uninstall_webapp() {
+uninstall_webapp() {
     local PACKAGE_NAME="${1}"
     local DESKTOP_FILE="${XDG_DATA_HOME}/applications/${PACKAGE_NAME}.desktop"
 
     [ -f "${DESKTOP_FILE}" ] || return
 
-    echo -e " >>> Uninstalling webapp: \e[0;33m${PACKAGE_NAME}\e[0m..."
+    printf '%b\n' " >>> Uninstalling webapp: \e[0;33m${PACKAGE_NAME}\e[0m..."
 
     remove "${DESKTOP_FILE}"
 

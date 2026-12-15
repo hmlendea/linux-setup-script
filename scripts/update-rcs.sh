@@ -1,12 +1,12 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/apps.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/apps.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
-function update_file_if_binary_exists() {
+update_file_if_binary_exists() {
     local BINARY_NAME="${1}"
     local SOURCE_FILE_PATH="${2}"
     local TARGET_FILE_PATH="${3}"
@@ -39,7 +39,7 @@ if [ "${DISTRO_FAMILY}" = 'Debian' ]; then
     [ -d "${HOME}/.local/share/flatpak/exports/bin" ] && PATH_VARIABLE_EXTRA_PATHS="${PATH_VARIABLE_EXTRA_PATHS}:${HOME}/.local/share/flatpak/exports/bin"
 fi
 
-PATH_VARIABLE_EXTRA_PATHS=$(sed 's/^[:]*//g' <<< "${PATH_VARIABLE_EXTRA_PATHS}")
+PATH_VARIABLE_EXTRA_PATHS=$(printf '%s\n' "${PATH_VARIABLE_EXTRA_PATHS}" | sed 's/^[:]*//g')
 
 set_config_value "${HOME}/.profile" 'export PATH' '"${PATH}:'"${PATH_VARIABLE_EXTRA_PATHS}"'"'
 
@@ -77,7 +77,7 @@ if does_bin_exist 'ssh'; then
     set_config_value --separator ' ' --quote '' "${SSH_CONFIG_INCLUDE_FILE}" '    AddKeysToAgent' "${SSH_AGENT_KEY_LIFETIME}"
 
     if ! grep -Fxq "Include ${SSH_CONFIG_INCLUDE_FILE}" "${SSH_CONFIG_FILE}"; then
-        if [[ -w "${SSH_CONFIG_FILE}" ]]; then
+        if [ -w "${SSH_CONFIG_FILE}" ]; then
             sed -i "1iInclude ${SSH_CONFIG_INCLUDE_FILE}" "${SSH_CONFIG_FILE}"
         else
             run_as_su sed -i "1iInclude ${SSH_CONFIG_INCLUDE_FILE}" "${SSH_CONFIG_FILE}"
@@ -212,7 +212,9 @@ fi
 
 if does_bin_exist 'micro'; then
     set_config_value "${SHELL_VARIABLES_RC_PATH}" 'export EDITOR' 'micro'
-    [[ ${COLORTERM} =~ ^(truecolor|24-bit|24bit)$ ]] && set_config_value "${SHELL_VARIABLES_RC_PATH}" 'export MICRO_TRUECOLOR' 1
+    case ${COLORTERM} in
+    truecolor|24-bit|24bit) set_config_value "${SHELL_VARIABLES_RC_PATH}" 'export MICRO_TRUECOLOR' 1 ;;
+esac
 elif does_bin_exist 'nano'; then
     set_config_value "${SHELL_VARIABLES_RC_PATH}" 'export EDITOR' 'nano'
 elif does_bin_exist 'vim'; then
@@ -243,12 +245,14 @@ set_config_values "${SHELL_VARIABLES_RC_PATH}" \
 
 bash "${REPO_SCRIPTS_DIR}/git/setup-gpg-key.sh"
 
-if [[ "$(get_device_model)" =~ 'Argon ONE UP' ]]; then
+case "$(get_device_model)" in
+    *'Argon ONE UP'*)
     update_file_if_distinct "${REPO_RC_DIR}/boot_firmware_config_argononeup.txt" "${ROOT_BOOT}/firmware/config.txt"
-fi
+    ;;
+    esac
 
 if is_raspberry_pi \
 && ! ${HAS_GUI} \
-&& [[ -f "${ROOT_BOOT}/firmware/config.txt" ]]; then
+&& [ -f "${ROOT_BOOT}/firmware/config.txt" ]; then
     set_config_value --section 'all' "${ROOT_BOOT}/firmware/config.txt" 'gpu_mem' 16
 fi

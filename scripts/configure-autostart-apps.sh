@@ -1,23 +1,23 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
 [ "${OS}" != 'Linux' ] && exit
 (! ${HAS_GUI}) && exit
 
 AUTOSTART_DIR="${XDG_CONFIG_HOME}/autostart"
 
-function get_launcher_path_for_app() {
+get_launcher_path_for_app() {
     local BINARY_NAME="${1}"
     local LAUNCHER_LABEL=$(basename "${BINARY_NAME}")
 
     echo "${AUTOSTART_DIR}/${LAUNCHER_LABEL}.desktop"
 }
 
-function configure_autostart_for_app() {
+configure_autostart_for_app() {
     local BINARY_NAME="${1}" && shift
 
     ! does_bin_exist "${BINARY_NAME}" && return
@@ -27,7 +27,7 @@ function configure_autostart_for_app() {
     set_launcher_entries "${LAUNCHER_PATH}" "$@"
 }
 
-function remove_autostart_for_apps() {
+remove_autostart_for_apps() {
     for BINARY_NAME in "${@}"; do
         local LAUNCHER_PATH=""
 
@@ -37,7 +37,7 @@ function remove_autostart_for_apps() {
 }
 
 # Discord
-AUTOSTART_DISCORD=false
+readonly AUTOSTART_DISCORD=false
 if ${AUTOSTART_DISCORD}; then
     configure_autostart_for_app 'discord' \
         Exec '/usr/bin/discord --start-minimized' \

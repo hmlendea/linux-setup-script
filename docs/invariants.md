@@ -205,7 +205,7 @@ grep -r "envsubst\|sed.*\${" scripts/ --include="*.sh"
 ### 1. Error Propagation
 - Functions return non-zero on failure
 - Errors bubble up unless explicitly handled
-- `set -euo pipefail` in all entry scripts; `run.sh` uses `set -uo pipefail` (no `-e`, for failure isolation); libraries in `scripts/common/` apply strict mode only when executed directly, never when sourced
+- `set -eu` in all entry scripts; `run.sh` uses `set -u` (no `-e`, for failure isolation); libraries in `scripts/common/` apply no strict mode. All scripts use `#!/bin/sh` with no Bash-specific constructs (`[[ ]]`, `source`, `function`, `echo -e`, herestrings, process substitution, arrays, `pipefail`, `BASH_SOURCE`); `printf '%b\n'` replaces `echo -e`, `.` replaces `source`, `case`/`grep` replace `[[ =~ ]]` and pattern tests
 
 ### 2. Error Context
 - Error messages include script, function, line

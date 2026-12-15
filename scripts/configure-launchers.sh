@@ -1,15 +1,15 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/config.sh"
-source "${REPO_DIR}/scripts/common/package-management.sh"
-source "${REPO_DIR}/scripts/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/config.sh"
+. "${REPO_DIR}/scripts/common/package-management.sh"
+. "${REPO_DIR}/scripts/common/system-info.sh"
 
 [ "${OS}" != 'Linux' ] && exit
 (! ${HAS_GUI}) && exit
 
-GNOME_APP_CATEGORIES='GNOME;GTK;'
+readonly GNOME_APP_CATEGORIES='GNOME;GTK;'
 
 ICON_THEME=$(sudo -u "${USER_REAL}" -H gsettings get org.gnome.desktop.interface icon-theme | tr -d "'")
 ICON_THEME_PATH="${ROOT_USR_SHARE}/icons/${ICON_THEME}"
@@ -140,7 +140,7 @@ done
 ################
 ### Calendar ###
 ################
-CALENDAR_CATEGORIES="Office;Calendar;Utility;Core;"
+readonly CALENDAR_CATEGORIES="Office;Calendar;Utility;Core;"
 
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Calendar.desktop" \
                 "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/org.gnome.Calendar.desktop" \
@@ -155,7 +155,7 @@ done
 ##############
 ### CAMERA ###
 ##############
-CAMERA_APP_KEYWORDS="photo;video;webcam;camera;selfie;"
+readonly CAMERA_APP_KEYWORDS="photo;video;webcam;camera;selfie;"
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Snapshot.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/org.postmarketos.Megapixels.desktop" \
                 "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/org.gnome.Snapshot.desktop" \
@@ -171,7 +171,7 @@ done
 #################
 ### CHAT APPS ###
 #################
-CHAT_APP_CATEGORIES="Network;Chat;InstantMessaging;Communication;"
+readonly CHAT_APP_CATEGORIES="Network;Chat;InstantMessaging;Communication;"
 
 for LAUNCHER in "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/com.discordapp.Discord.desktop" \
                 "${LOCAL_FLATPAK_LAUNCHERS_DIR}/com.discordapp.Discord.desktop" \
@@ -357,7 +357,7 @@ done
 ################################
 ### DEVELOPMENT ENVIRONMENTS ###
 ################################
-IDE_CATEGORIES="Development;IDE;"
+readonly IDE_CATEGORIES="Development;IDE;"
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/code-oss.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/code.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/codium.desktop" \
@@ -450,7 +450,7 @@ done
 ########################
 ### DOCUMENT VIEWERS ###
 ########################
-DOCUMENT_VIEWER_CATEGORIES="Office;Viewer;"
+readonly DOCUMENT_VIEWER_CATEGORIES="Office;Viewer;"
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/atril.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/epdfview.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/evince.desktop" \
@@ -492,7 +492,7 @@ fi
 #################
 ### Emulators ###
 #################
-EMULATOR_CATEGORIES='Game;Application;Emulator;'
+readonly EMULATOR_CATEGORIES='Game;Application;Emulator;'
 
 set_launcher_entries "${GLOBAL_LAUNCHERS_DIR}/dosbox.desktop" \
     Name 'DosBox' \
@@ -505,7 +505,7 @@ set_launcher_entries "${GLOBAL_LAUNCHERS_DIR}/PCSX2.desktop" \
 ##########################
 ### Extension Managers ###
 ##########################
-EXTENSION_MANAGER_CATEGORIES='System;'
+readonly EXTENSION_MANAGER_CATEGORIES='System;'
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Extensions.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Shell.Extensions.desktop" \
                 "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/com.mattjakeman.ExtensionManager.desktop"; do
@@ -534,7 +534,7 @@ set_launcher_entries "${GLOBAL_LAUNCHERS_DIR}/org.gnome.FeedReader.dekstop" \
 #####################
 ### File Managers ###
 #####################
-FILE_MANAGER_CATEGORIES='Utility;Core;FileManager;FileTools;'
+readonly FILE_MANAGER_CATEGORIES='Utility;Core;FileManager;FileTools;'
 
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/caja-browser.dekstop" \
                 "${GLOBAL_LAUNCHERS_DIR}/io.elementary.files.desktop" \
@@ -642,7 +642,7 @@ if does_bin_exist 'minecraft-launcher' 'com.mojang.Minecraft' 'org.prismlauncher
 
         MC_VANILLA_LAUNCHER_FILE="${LOCAL_LAUNCHERS_DIR}/minecraft/minecraft_${MC_LATEST_RELEASE}_vanilla.desktop"
         MC_MODDED_LAUNCHER_FILE="${LOCAL_LAUNCHERS_DIR}/minecraft/minecraft_${MC_LATEST_RELEASE}_modded.desktop"
-        
+
         [ ! -f "${MC_VANILLA_LAUNCHER_FILE}" ] && create_launcher "${MC_VANILLA_LAUNCHER_FILE}"
         [ ! -f "${MC_MODDED_LAUNCHER_FILE}" ] && create_launcher "${MC_MODDED_LAUNCHER_FILE}"
 
@@ -683,7 +683,7 @@ set_launcher_entry "${GLOBAL_LAUNCHERS_DIR}/openarena-server.desktop" NoDisplay 
 #####################
 ### IMAGE EDITORS ###
 #####################
-IMAGE_EDITOR_CATEGORIES='Graphics;2DGraphics'
+readonly IMAGE_EDITOR_CATEGORIES='Graphics;2DGraphics'
 
 if does_bin_exist 'gimp' 'org.gimp.GIMP'; then
     for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/gimp.desktop" \
@@ -783,8 +783,8 @@ done
 ####################
 ### MAIL CLIENTS ###
 ####################
-MAIL_APP_CATEGORIES="Network;Email;"
-MAIL_APP_KEYWORDS="Email;Mail;"
+readonly MAIL_APP_CATEGORIES="Network;Email;"
+readonly MAIL_APP_KEYWORDS="Email;Mail;"
 
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/electron-mail.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Evolution.desktop" \
@@ -813,7 +813,7 @@ set_launcher_entries "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Evolution.desktop" \
 ############
 ### Maps ###
 ############
-MAPS_APP_CATEGORIES="Utility;Navigation;"
+readonly MAPS_APP_CATEGORIES="Utility;Navigation;"
 for LAUNCHER in "${LOCAL_LAUNCHERS_DIR}/chrome-lneaknkopdijkpnocmklfnjbeapigfbh-Default.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/org.gnome.Maps.desktop" \
                 "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/org.gnome.Maps.desktop" \
@@ -1031,7 +1031,7 @@ done
 #####################
 ### SETTINGS APPS ###
 #####################
-SETTINGS_APP_CATEGORIES="System;" #"Settings;"
+readonly SETTINGS_APP_CATEGORIES="System;" #"Settings;"
 
 ### System Settings
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/gnome-control-center.desktop" \
@@ -1214,7 +1214,7 @@ set_launcher_entry "${GLOBAL_LAUNCHERS_DIR}/micro.desktop" NoDisplay true
 ###########################
 ### TORRENT DOWNLOADERS ###
 ###########################
-TORRENT_APP_CATEGORIES="Network;FileTransfer;P2P;"
+readonly TORRENT_APP_CATEGORIES="Network;FileTransfer;P2P;"
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/de.haeckerfelix.Fragments.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/transmission-gtk.desktop" \
                 "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/de.haeckerfelix.Fragments.desktop" \
@@ -1235,7 +1235,7 @@ set_launcher_entry "${GLOBAL_LAUNCHERS_DIR}/transmission-gtk.desktop" Categories
 #################
 ### TODO Apps ###
 #################
-TODO_APP_KEYWORDS="Task;Productivity;TODO;Reminder;"
+readonly TODO_APP_KEYWORDS="Task;Productivity;TODO;Reminder;"
 TODO_APP_KEYWORDS_RO="${TODO_APP_KEYWORDS}Sarcină;Sarcini;Productivitate;DeFăcut;De făcut;Memento;"
 
 for LAUNCHER in "${GLOBAL_FLATPAK_LAUNCHERS_DIR}/io.github.alainm23.planify.desktop" \
@@ -1331,7 +1331,7 @@ done
 ####################
 ### WEB BROWSERS ###
 ####################
-WEB_BROWSER_CATEGORIES='Network;WebBrowser;'
+readonly WEB_BROWSER_CATEGORIES='Network;WebBrowser;'
 
 for LAUNCHER in "${GLOBAL_LAUNCHERS_DIR}/chromium.desktop" \
                 "${GLOBAL_LAUNCHERS_DIR}/firefox-developer.desktop" \
@@ -1410,25 +1410,26 @@ fi
 # ALL FLATPAKS
 for FLATPAK_LAUNCHER in "${GLOBAL_FLATPAK_LAUNCHERS_DIR}"/*.desktop \
                         "${LOCAL_FLATPAK_LAUNCHERS_DIR}"/*.desktop; do
-    if [[ "${FLATPAK_LAUNCHER}" == *\*.desktop ]]; then
-        continue
-    fi
+    case ${FLATPAK_LAUNCHER} in
+    *.desktop) ;;
+    *) continue ;;
+    esac
 
     APP_ID=$(basename "${FLATPAK_LAUNCHER}" | sed 's/\.desktop$//g')
     QUIT_ACTION_ID='quit'
     FLATPAK_LAUNCHER_CONTENT=$(cat "${FLATPAK_LAUNCHER}")
-    FLATPAK_NAME=$(grep "^Name=" <<< "${FLATPAK_LAUNCHER_CONTENT}" | head -n 1 | awk -F= '{print $2}')
+    FLATPAK_NAME=$(printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep "^Name=" | head -n 1 | awk -F= '{print $2}')
     FLATPAK_NAME_NOSPACES=$(echo "${FLATPAK_NAME}" | sed 's/\s*//g')
 
-    if grep -q "^\[Desktop Action quit\]" <<< "${FLATPAK_LAUNCHER_CONTENT}"; then
+    if printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep -q "^\[Desktop Action quit\]"; then
         QUIT_ACTION_ID='quit'
-    elif grep -q "^\[Desktop Action Quit\]" <<< "${FLATPAK_LAUNCHER_CONTENT}"; then
+    elif printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep -q "^\[Desktop Action Quit\]"; then
         QUIT_ACTION_ID='Quit'
-    elif grep -q "^\[Desktop Action force-qui\]" <<< "${FLATPAK_LAUNCHER_CONTENT}"; then
+    elif printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep -q "^\[Desktop Action force-quit\]"; then
         QUIT_ACTION_ID='force-quit'
-    elif grep -q "^\[Desktop Action ForceQuit\]" <<< "${FLATPAK_LAUNCHER_CONTENT}"; then
+    elif printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep -q "^\[Desktop Action ForceQuit\]"; then
         QUIT_ACTION_ID='ForceQuit'
-    elif grep -q "^\[Desktop Action Quit${FLATPAK_NAME_NOSPACES}\]$" <<< "${FLATPAK_LAUNCHER_CONTENT}"; then
+    elif printf '%s\n' "${FLATPAK_LAUNCHER_CONTENT}" | grep -q "^\[Desktop Action Quit${FLATPAK_NAME_NOSPACES}\]$"; then
         QUIT_ACTION_ID="Quit${FLATPAK_NAME_NOSPACES}"
     fi
 
@@ -1482,7 +1483,7 @@ fi
 
 # CREATE STEAM ICONS
 
-function getSteamAppIconPath() {
+get_steam_app_icon_path() {
     local APP_ID="${*}"
     local APPS_DIR_NAME='48x48/apps'
 
@@ -1555,7 +1556,7 @@ if does_bin_exist 'steam' 'com.valvesoftware.Steam' \
             fi
 
             for APP_ID in ${APP_IDS}; do
-                APP_ICON_PATH=$(getSteamAppIconPath "${APP_ID}")
+                APP_ICON_PATH=$(get_steam_app_icon_path "${APP_ID}")
                 APP_NAME_ORIGINAL=$(grep -h "\"name\"" "${STEAM_LIBRARY_PATH}/appmanifest_${APP_ID}.acf" | sed 's/\"name\"//' | grep -o "\".*\"" | sed 's/\"//g')
                 APP_NAME="${APP_NAME_ORIGINAL}"
 
@@ -1565,10 +1566,13 @@ if does_bin_exist 'steam' 'com.valvesoftware.Steam' \
 
                 DO_CREATE_LAUNCHER=true
 
-                if [[ "${APP_NAME}" == 'Steamworks Common Redistributables' ]] || \
-                   [[ "${APP_NAME}" =~ ^Proton\ [0-9]+\.[0-9]+$ ]] || \
-                   [[ "${APP_NAME}" =~ ^Proton\ Experimental ]] || \
-                   [[ "${APP_NAME}" == 'Steam Linux Runtime'* ]]; then
+                if [ "${APP_NAME}" = 'Steamworks Common Redistributables' ] || \
+                   printf '%s\n' "${APP_NAME}" | grep -qE '^Proton [0-9]+\.[0-9]+$' || \
+                   printf '%s\n' "${APP_NAME}" | grep -qF 'Proton Experimental' || \
+                   case ${APP_NAME} in
+                    'Steam Linux Runtime'*) true ;;
+                    *) false ;;
+                    esac; then
                     DO_CREATE_LAUNCHER=false
                 fi
 

@@ -1,12 +1,9 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
-[ -z "${GLOBAL_LAUNCHERS_DIR:-}" ] && source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
+#!/bin/sh
+[ -z "${GLOBAL_LAUNCHERS_DIR:-}" ] && . "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
 
-function does_service_exist {
+does_service_exist() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -19,11 +16,11 @@ function does_service_exist {
     elif does_bin_exist 'rc-service'; then
         does_file_exist "${ROOT_ETC}/init.d/${SERVICE_NAME}" && return 0
     fi
-    
+
     return 1 # False
 }
 
-function is_service_enabled {
+is_service_enabled() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -35,7 +32,7 @@ function is_service_enabled {
     return 1
 }
 
-function enable_service {
+enable_service() {
     local SERVICE_NAME="${*}"
 
     ! does_service_exist "${SERVICE_NAME}" && return
@@ -50,13 +47,13 @@ function enable_service {
     fi
 }
 
-function enable_services() {
+enable_services() {
     for SERVICE_NAME in "${@}"; do
         enable_service "${SERVICE_NAME}"
     done
 }
 
-function disable_service {
+disable_service() {
     local SERVICE_NAME="${*}"
 
     ! does_service_exist "${SERVICE_NAME}" && return
@@ -71,13 +68,13 @@ function disable_service {
     fi
 }
 
-function disable_services() {
+disable_services() {
     for SERVICE_NAME in "${@}"; do
         disable_service "${SERVICE_NAME}"
     done
 }
 
-function disable_user_service {
+disable_user_service() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -86,7 +83,7 @@ function disable_user_service {
     fi
 }
 
-function mask_user_service {
+mask_user_service() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -94,13 +91,13 @@ function mask_user_service {
     fi
 }
 
-function mask_user_services() {
+mask_user_services() {
     for SERVICE_NAME in "${@}"; do
         mask_user_service "${SERVICE_NAME}"
     done
 }
 
-function unmask_user_service {
+unmask_user_service() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -108,7 +105,7 @@ function unmask_user_service {
     fi
 }
 
-function enable_user_service {
+enable_user_service() {
     local SERVICE_NAME="${*}"
 
     if does_bin_exist 'systemctl'; then
@@ -116,7 +113,7 @@ function enable_user_service {
     fi
 }
 
-function set_service_property {
+set_service_property() {
     local SERVICE_NAME="${1}"
     local SECTION="${2}"
     local KEY="${3}"

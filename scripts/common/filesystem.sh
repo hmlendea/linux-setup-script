@@ -1,19 +1,17 @@
-#!/bin/bash
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    set -euo pipefail
-fi
-
+#!/bin/sh
 # Get local path
-SOURCE="${BASH_SOURCE[0]}"
+SOURCE="$0"
 while [ -h "${SOURCE}" ]; do
   REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
   SOURCE="$(readlink "${SOURCE}")"
-  [[ "${SOURCE}" != /* ]] && SOURCE="${REPO_DIR}/${SOURCE}"
+  case ${SOURCE} in
+    /*);;
+    *) SOURCE="${REPO_DIR}/${SOURCE}" ;;
+  esac
 done
-REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
-REPO_DIR=$(realpath "${REPO_DIR}/../..")
+REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )/../../.." && pwd )"
 
-function does_directory_exist() {
+does_directory_exist() {
     local DIRECTORY_PATH="${*}"
 
     [ -d "${DIRECTORY_PATH}" ] && return 0
@@ -21,7 +19,7 @@ function does_directory_exist() {
     return 1
 }
 
-function does_file_exist() {
+does_file_exist() {
     local FILE_PATH="${*}"
 
     [ -f "${FILE_PATH}" ] && return 0
@@ -37,10 +35,6 @@ REPO_SCRIPTS_COMMON_DIR="${REPO_SCRIPTS_DIR}/common"
 
 REPO_KEYBOARD_LAYOUTS_DIR="${REPO_RC_DIR}/keyboard-layouts"
 
-if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
-    source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
-    source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
-fi
 
 # Root partition mount point
 ROOT_PATH=""
@@ -107,7 +101,7 @@ fi
 [ -z "${XDG_DATA_HOME:-}" ]       && XDG_DATA_HOME="${HOME}/.local/share"
 [ -z "${XDG_STATE_HOME:-}" ]      && XDG_STATE_HOME="${HOME}/.local/state"
 
-function configure_xdg_directory() {
+configure_xdg_directory() {
     local XDG_DIR="${1}" && shift
     local XDG_VARIABLE_NAME="XDG_${XDG_DIR}_DIR"
 
@@ -139,37 +133,39 @@ HOME_VAR="${HOME}/.var"
 HOME_VAR_APP="${HOME_VAR}/app"
 
 # Functions
-function does_bin_exist() {
+does_bin_exist() {
     for BINARY_NAME in "${@}"; do
         for PATH_DIR in $(echo "${PATH}" | sed 's/:/\n/g'); do
             does_file_exist "${PATH_DIR}/${BINARY_NAME}" && return 0 # True
         done
 
-        if grep -q '^/' <<< "${BINARY_NAME}" \
-        && does_file_exist "${BINARY_NAME}"; then
-            [ "${BINARY_NAME}" = 'lspci' ] && [ ! -e "${ROOT_SYS_BUS_PCI_DEVICES}" ] && return 1 # False
+        case ${BINARY_NAME} in
+            /*) if does_file_exist "${BINARY_NAME}"; then
+                [ "${BINARY_NAME}" = 'lspci' ] && [ ! -e "${ROOT_SYS_BUS_PCI_DEVICES}" ] && return 1 # False
 
-            return 0 # True
-        fi
+                return 0 # True
+            fi
+            ;;
+        esac
     done
 
     return 1 # False
 }
 
-function remove() {
+remove() {
     for PATH_TO_REMOVE in "${@}"; do
         PATH_TO_REMOVE=$(echo "${PATH_TO_REMOVE}" | sed \
                             -e 's/^\s*//g' \
                             -e 's/\s*$//g')
         if [ ! -e "${PATH_TO_REMOVE}" ] \
         || [ -z "${PATH_TO_REMOVE}" ] \
-        || [ "${PATH_TO_REMOVE}" == "/" ]; then
+        || [ "${PATH_TO_REMOVE}" = "/" ]; then
             continue
         fi
 
         if [ -z "${PATH_TO_REMOVE}" ] \
         || [ "${PATH_TO_REMOVE}" = '/' ]; then
-            echo -e "Unable to remove \e[0;33m${PATH_TO_REMOVE}\e[0m..."
+            printf '%b\n' "Unable to remove \e[0;33m${PATH_TO_REMOVE}\e[0m..."
             return 1
         fi
 
@@ -180,7 +176,7 @@ function remove() {
             SIZE=$(du -sh "${PATH_TO_REMOVE}" | awk '{print $1}')
         fi
 
-        echo -e "Removing \e[0;33m${PATH_TO_REMOVE}\e[0m (${SIZE})..."
+        printf '%b\n' "Removing \e[0;33m${PATH_TO_REMOVE}\e[0m (${SIZE})..."
         if [ -w "${PATH_TO_REMOVE}" ]; then
             if does_file_exist "${PATH_TO_REMOVE}"; then
                 yes | rm "${PATH_TO_REMOVE}"
@@ -197,7 +193,7 @@ function remove() {
     done
 }
 
-function remove_dir_if_empty() {
+remove_dir_if_empty() {
     local PATH_TO_REMOVE="${*}"
     PATH_TO_REMOVE=$(echo "${PATH_TO_REMOVE}" | sed \
                         -e 's/^\s*//g' \
@@ -212,33 +208,38 @@ function remove_dir_if_empty() {
     [ -z "${DIR_CONTENTS}" ] && remove "${PATH_TO_REMOVE}"
 }
 
-function remove_empty_subdirectories() {
+remove_empty_subdirectories() {
     local PARENT_DIRECTORY="${*}"
 
     ! does_directory_exist "${PARENT_DIRECTORY}" && return
 
-    find "${PARENT_DIRECTORY}" -maxdepth 1 -type d -print0 |
-    while IFS='' read -r -d '' SUB_DIRECTORY; do
-        ! does_directory_exist "${SUB_DIRECTORY}" && continue
+    find "${PARENT_DIRECTORY}" -maxdepth 1 -type d -exec printf '%s\0' {} + |
+    tr '\0' '\n' |
+    while IFS= read -r SUB_DIRECTORY; do
+        ! does_directory_exist "${SUB_DIRECTORY}" && {
+            [ "${SUB_DIRECTORY}" = "${PARENT_DIRECTORY}" ] && continue
+            [ -z "${SUB_DIRECTORY}" ] && continue
+        }
         SUB_DIRECTORY_CONTENTS=$(ls -A "${SUB_DIRECTORY}")
-        if [ -z "${SUB_DIRECTORY_CONTENTS}" ]; then
+        if [ -z "${SUB_DIRECTORY_CONTENTS}" ] && [ "${SUB_DIRECTORY}" != "${PARENT_DIRECTORY}" ]; then
             remove "${SUB_DIRECTORY}"
         fi
     done
 }
 
-function remove_old_items() {
+remove_old_items() {
     local PARENT_DIRECTORY="${*}"
 
     zzz_get_old_directory_items "${PARENT_DIRECTORY}" |
-    while IFS= read -r -d '' ITEM_PATH; do
-        remove "${ITEM_PATH}"
+    tr '\0' '\n' |
+    while IFS= read -r ITEM_PATH; do
+        [ -n "${ITEM_PATH}" ] && remove "${ITEM_PATH}"
     done
 
     remove_dir_if_empty "${PARENT_DIRECTORY}"
 }
 
-function remove_logs_in_dir() {
+remove_logs_in_dir() {
     for DIRECTORY_PATH in "${@}"; do
         ! does_directory_exist "${DIRECTORY_PATH}" && return
 
@@ -260,7 +261,7 @@ function remove_logs_in_dir() {
     done
 }
 
-function remove_logs_in_dirs() {
+remove_logs_in_dirs() {
     for DIR in "${@}"; do
         remove_logs_in_dir "${DIR}"
 
@@ -277,7 +278,7 @@ function remove_logs_in_dirs() {
     done
 }
 
-function create_directory() {
+create_directory() {
     local DIRECTORY_PATH="${*}"
 
     [ -z "${DIRECTORY_PATH}" ] && return
@@ -288,7 +289,7 @@ function create_directory() {
         TOP_EXISTING_DIR=$(dirname ${TOP_EXISTING_DIR})
     done
 
-    echo -e "Creating directory \e[0;33m${DIRECTORY_PATH}\e[0m..."
+    printf '%b\n' "Creating directory \e[0;33m${DIRECTORY_PATH}\e[0m..."
     if [ -w "${TOP_EXISTING_DIR}" ]; then
         mkdir -p "${DIRECTORY_PATH}"
     else
@@ -296,7 +297,7 @@ function create_directory() {
     fi
 }
 
-function create_file() {
+create_file() {
     local FILE_PATH="${*}"
 
     [ -z "${FILE_PATH}" ] && return
@@ -306,7 +307,7 @@ function create_file() {
 
     create_directory "${DIRECTORY_PATH}"
 
-    echo -e "Creating file \e[0;33m${FILE_PATH}\e[0m..."
+    printf '%b\n' "Creating file \e[0;33m${FILE_PATH}\e[0m..."
     if [ -w "${DIRECTORY_PATH}" ]; then
         touch "${FILE_PATH}"
     else
@@ -314,18 +315,18 @@ function create_file() {
     fi
 }
 
-function create_symlink() {
+create_symlink() {
     local SOURCE="${1}"
     local TARGET="${2}"
 
     [ ! -e "${SOURCE}" ] && return
     [ -e "${TARGET}" ] && return
 
-    echo -e "Creating link \e[0;33m${TARGET}\e[0m →  \e[0;33m${SOURCE}\e[0m..."
+    printf '%b\n' "Creating link \e[0;33m${TARGET}\e[0m →  \e[0;33m${SOURCE}\e[0m..."
     ln -s "${SOURCE}" "${TARGET}"
 }
 
-function get_symlink_target() {
+get_symlink_target() {
     local SYMLINK="${1}"
 
     if [ ! -L "${SYMLINK}" ]; then
@@ -344,7 +345,7 @@ function get_symlink_target() {
     fi
 }
 
-function set_permissions() {
+set_permissions() {
     local PERMISSIONS="${1}" && shift
     local FILE_PATH="${*}"
 
@@ -357,7 +358,7 @@ function set_permissions() {
     fi
 }
 
-function read_file() {
+read_file() {
     local FILE_PATH="${*}"
 
     if [ -r "${FILE_PATH}" ]; then
@@ -367,9 +368,10 @@ function read_file() {
     fi
 }
 
-function append_line() {
+append_line() {
     local FILE_PATH="${1}"
-    local LINE="${@:2}"
+    local LINE=""
+    [ $# -gt 1 ] && shift && LINE="$*"
 
     if [ -L "${FILE_PATH}" ]; then
         FILE_PATH=$(get_symlink_target "${FILE_PATH}")
@@ -382,19 +384,19 @@ function append_line() {
     fi
 }
 
-function download_file {
+download_file() {
     local URL="${1}"
     local OUTPUT_FILE="${2}"
 
     ! does_file_exist "${OUTPUT_FILE}" && wget "${URL}" -O "${OUTPUT_FILE}"
 }
 
-function get_file_checksum() {
+get_file_checksum() {
     ! does_file_exist "${@}" && return
     sha512sum "${@}" | awk '{print $1}'
 }
 
-function does_any_file_or_dir_exist() {
+does_any_file_or_dir_exist() {
     for FILE in "${@}"; do
         [ -e "${FILE}" ] && return 0
     done
@@ -402,7 +404,7 @@ function does_any_file_or_dir_exist() {
     return 1
 }
 
-function does_file_need_updating() {
+does_file_need_updating() {
     local SOURCE_FILE_PATH="${1}"
     local TARGET_FILE_PATH="${2}"
     local FILES_ARE_SAME=false
@@ -426,7 +428,7 @@ function does_file_need_updating() {
     fi
 }
 
-function update_file_if_distinct() {
+update_file_if_distinct() {
     local SOURCE_FILE_PATH="${1}"
     local TARGET_FILE_PATH="${2}"
     local TARGET_DIR=$(dirname "${TARGET_FILE_PATH}")
@@ -434,7 +436,7 @@ function update_file_if_distinct() {
     if $(does_file_need_updating "${SOURCE_FILE_PATH}" "${TARGET_FILE_PATH}"); then
         create_directory "${TARGET_DIR}"
 
-        echo -e "Copying \e[0;33m${SOURCE_FILE_PATH}\e[0m → \e[0;33m${TARGET_FILE_PATH}\e[0m..."
+        printf '%b\n' "Copying \e[0;33m${SOURCE_FILE_PATH}\e[0m → \e[0;33m${TARGET_FILE_PATH}\e[0m..."
         if [ -w "${TARGET_DIR}" ]; then
             cp "${SOURCE_FILE_PATH}" "${TARGET_FILE_PATH}"
         else
@@ -443,7 +445,7 @@ function update_file_if_distinct() {
     fi
 }
 
-function zzz_get_old_directory_items() {
+zzz_get_old_directory_items() {
     local DIRECTORY_PATH="${1}"
     local AGE_DAYS=90
 
@@ -480,7 +482,7 @@ if does_bin_exist "steam" "com.valvesoftware.Steam"; then
                                             sed 's/\"//g' | \
                                             sed 's/^ *path *//g' | \
                                             sed 's/$/\/steamapps/g')
-            STEAM_LIBRARY_PATHS=$(echo -e "${STEAM_LIBRARY_PATHS}\n${STEAM_LIBRARY_CUSTOM_PATHS}" | sort | uniq)
+            STEAM_LIBRARY_PATHS=$(printf '%b\n' "${STEAM_LIBRARY_PATHS}\n${STEAM_LIBRARY_CUSTOM_PATHS}" | sort | uniq)
         fi
     fi
 fi

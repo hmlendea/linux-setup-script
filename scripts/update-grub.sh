@@ -1,12 +1,12 @@
-#!/bin/bash
-set -euo pipefail
-source 'scripts/common/common.sh'
+#!/bin/sh
+set -eu
+. 'scripts/common/common.sh'
 
 GRUB_CFG_PATH="${ROOT_BOOT}/grub/grub.cfg"
 
 [ ! -f "${ROOT_USR_BIN}/grub-reboot" ] && exit 1
 
-function update_grub_rc {
+update_grub_rc() {
     local OS_ROOT_DIR="${1}"
     local RC_FILE="${2}"
 
@@ -20,7 +20,7 @@ function update_grub_rc {
     fi
 }
 
-function rename-menuentry {
+rename_menuentry() {
     local OLD_NAME="${1}"
     local NEW_NAME="${2}"
 
@@ -32,7 +32,7 @@ function rename-menuentry {
     run_as_su sed -i 's/^menuentry ['\''\"]'"${OLD_NAME}"'[^'\''\"]*['\''\"]/menuentry '\'"${NEW_NAME}"\''/g' "${GRUB_CFG_PATH}"
 }
 
-function remove_advanced_options {
+remove_advanced_options() {
     local STARTING_LINE=-1
     local END_LINE=-1
 
@@ -57,6 +57,6 @@ else
     run_as_su grub-mkconfig -o "${GRUB_CFG_PATH}"
 fi
 
-#rename-menuentry 'Arch Linux' 'Linux'
-rename-menuentry 'Windows Boot Manager' 'Windows'
+#rename_menuentry 'Arch Linux' 'Linux'
+rename_menuentry 'Windows Boot Manager' 'Windows'
 remove_advanced_options

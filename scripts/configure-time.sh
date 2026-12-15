@@ -1,9 +1,9 @@
-#!/bin/bash
-set -euo pipefail
-source 'scripts/common/filesystem.sh'
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+#!/bin/sh
+set -eu
+. 'scripts/common/filesystem.sh'
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
 
-PREFERRED_TIMEZONE='Europe/Bucharest'
+readonly PREFERRED_TIMEZONE='Europe/Bucharest'
 
 LOCALE_CONF_FILE_PATH="${ROOT_ETC}/locale.conf"
 LOCALTIME_FILE_PATH="${ROOT_ETC}/localtime"
@@ -23,7 +23,7 @@ fi
 
 if [ "${DEVICE_MODEL}" != 'iPhone' ]; then
     for RTC_DEVICE in '/dev/rtc' '/dev/rtc0' '/dev/misc/rtc'; do
-        if [[ -c "${RTC_DEVICE}" ]]; then
+        if [ -c "${RTC_DEVICE}" ]; then
             does_bin_exist 'hwclock' && hwclock --rtc "${RTC_DEVICE}" --systohc
             break
         fi

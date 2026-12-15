@@ -1,11 +1,11 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/service-management.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/service-management.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
-[[ "${DISTRO}" =~ 'WSL' ]] && exit
+printf '%s\n' "${DISTRO}" | grep -qF 'WSL' && exit
 
 if [ "${OS}" =  'Linux' ]; then
     if [ "${DESKTOP_ENVIRONMENT}" = 'GNOME' ]; then

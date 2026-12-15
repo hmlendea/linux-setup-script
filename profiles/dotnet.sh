@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 [ -z "${DOTNET_ROOT}" ] && [ -d "/usr/share/dotnet" ] && export DOTNET_ROOT="/usr/share/dotnet"
 
 DOTNET_VERSION="$(dotnet --version)"

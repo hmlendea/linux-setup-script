@@ -1,10 +1,10 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_DIR}/common/config.sh"
-source "${REPO_SCRIPTS_DIR}/common/package-management.sh"
-source "${REPO_SCRIPTS_DIR}/common/permissions.sh"
-source "${REPO_SCRIPTS_DIR}/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_DIR}/common/config.sh"
+. "${REPO_SCRIPTS_DIR}/common/package-management.sh"
+. "${REPO_SCRIPTS_DIR}/common/permissions.sh"
+. "${REPO_SCRIPTS_DIR}/common/system-info.sh"
 
 if [ "${OS}" = 'Linux' ] && ${HAS_GUI}; then
     for AI_APP in 'ai.lmstudio.lm-studio'; do

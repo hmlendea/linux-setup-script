@@ -1,13 +1,13 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/system-info.sh"
 
 PACMAN_CONF_FILE_PATH="${ROOT_ETC}/pacman.conf"
 DATABASES_NEED_UPDATING=false
 
-function add_arch_repository {
+add_arch_repository() {
     local NAME="${1}"
     local SERVER="${2}"
     local INCLUDE="${3}"
@@ -36,7 +36,7 @@ function add_arch_repository {
     fi
 }
 
-function add_apt_repository_deb() {
+add_apt_repository_deb() {
     local REPO_NAME="${1}"
     local REPO_DEB_URL="${2}"
 
@@ -55,7 +55,7 @@ function add_apt_repository_deb() {
     run_as_su apt update
 }
 
-function add_apt_repository_manual() {
+add_apt_repository_manual() {
     local REPO_NAME="${1}"
     local REPO_LINE="${2}"
     local KEY_URL="${3}"
@@ -71,9 +71,9 @@ function add_apt_repository_manual() {
     local DISTRO_CODENAME
     DISTRO_CODENAME="$(. /etc/os-release; echo "${UBUNTU_CODENAME:-${DEBIAN_CODENAME:-${VERSION_CODENAME}}}")"
 
-    REPO_LINE="${REPO_LINE//\$ARCH/${DEB_ARCH}}"
-    REPO_LINE="${REPO_LINE//\$CODENAME/${DISTRO_CODENAME}}"
-    REPO_LINE="${REPO_LINE//\$KEYRING/${KEYRING_PATH}}"
+    REPO_LINE=$(printf '%s' "${REPO_LINE}" | sed 's/\$ARCH/'"${DEB_ARCH}"'/g')
+    REPO_LINE=$(printf '%s' "${REPO_LINE}" | sed 's/\$CODENAME/'"${DISTRO_CODENAME}"'/g')
+    REPO_LINE=$(printf '%s' "${REPO_LINE}" | sed 's|\$KEYRING|${KEYRING_PATH}|g')
 
     if [ -f "${LIST_FILE}" ]; then
         return 0
@@ -93,28 +93,31 @@ function add_apt_repository_manual() {
     run_as_su apt update
 }
 
-function add_repository() {
+add_repository() {
     local REPO_URL="${2}"
 
     if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
         add_arch_repository "${@}"
     elif [ "${DISTRO_FAMILY}" = 'Debian' ] \
       || [ "${DISTRO_FAMILY}" = 'Ubuntu' ]; then
-        if [[ "${REPO_URL}" == *.deb ]]; then
+        case ${REPO_URL} in
+    *.deb)
             add_apt_repository_deb "${@}"
-        else
+            ;;
+    *)
             add_apt_repository_manual "${@}"
-        fi
+            ;;
+        esac
     fi
 }
 
-function add_flatpak_remote() {
+add_flatpak_remote() {
     local INSTALLATION_METHOD="${1}"
     local REMOTE_NAME="${2}"
     local REMOTE_URL="${3}"
 
     if ! flatpak remotes --"${INSTALLATION_METHOD}" | grep -q "^${REMOTE_NAME}$"; then
-        echo -e "Adding the \e[0;33m${REMOTE_NAME}\e[0m ${INSTALLATION_METHOD} flatpak remote..."
+        printf '%b\n' "Adding the \e[0;33m${REMOTE_NAME}\e[0m ${INSTALLATION_METHOD} flatpak remote..."
 #       update_file_if_distinct "${REPO_DATA_DIR}/flatpak/keys/${REMOTE_NAME}" "${XDG_DATA_HOME}/flatpak/repo/${REMOTE_NAME}.trustedkeys.gpg"
         flatpak remote-add --"${INSTALLATION_METHOD}" --if-not-exists "${REMOTE_NAME}" "${REMOTE_URL}"
     fi

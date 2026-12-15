@@ -1,9 +1,9 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
 # Remove unused dependencies
 if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
@@ -14,9 +14,9 @@ if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
         echo "Uninstalling unused dependencies ($UNUSED_DEPS_COUNT):"
         uninstall_native_package "${UNUSED_DEPS[@]}"
     fi
-elif [[ "${DISTRO_FAMILY}" == 'Android' ]]; then
+elif [ "${DISTRO_FAMILY}" = 'Android' ]; then
     yes | apt autoremove
-elif [[ "${DISTRO_FAMILY}" == 'Debian' ]]; then
+elif [ "${DISTRO_FAMILY}" = 'Debian' ]; then
     yes | run_as_su apt autoremove
 fi
 
@@ -59,12 +59,12 @@ if does_bin_exist 'flatpak'; then
                 --runtime \
                 --noninteractive \
                 "${RUNTIME}"
-        done < <(
-            flatpak list \
+        done <<EOF_PROCSUB
+$(flatpak list \
                 --"${INSTALLATION_METHOD}" \
                 --runtime \
-                --columns=ref
-        )
+                --columns=ref)
+EOF_PROCSUB
 
         call_flatpak uninstall \
             --"${INSTALLATION_METHOD}" \
@@ -73,7 +73,7 @@ if does_bin_exist 'flatpak'; then
     done
 fi
 
-function keep_first_installed_package() {
+keep_first_installed_package() {
     local FIRST_INSTALLED_PACKAGE=''
 
     for PACKAGE in "${@}"; do
@@ -567,7 +567,7 @@ if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
     uninstall_native_package "xfconf"
 elif [ "${DISTRO}" = 'Raspberry Pi OS' ]; then
     uninstall_native_package 'rp-bookshelf'
-elif [[ "${DISTRO_FAMILY}" == "Android" ]] \
+elif [ "${DISTRO_FAMILY}" = "Android" ] \
 && ${HAS_SU_PRIVILEGES}; then
     uninstall_android_package "com.android.stk"
     uninstall_android_package "com.generalmagic.magicearth"

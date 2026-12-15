@@ -1,9 +1,11 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/system-info.sh"
 
-[[ "${DEVICE_MODEL}" == 'iPhone' ]] && exit 0
+case ${DEVICE_MODEL} in
+    *iPhone*) exit 0 ;;
+esac
 
 LOCALE_GEN_FILE_PATH="${ROOT_ETC}/locale.gen"
 LOCALE_CONF_FILE_PATH="${ROOT_ETC}/locale.conf"
@@ -48,10 +50,13 @@ if ${HAS_GUI}; then
     if [ -d "${KEYBOARD_LAYOUTS_PATH}" ]; then
         echo 'Updating the keyboard layouts...'
 
-        if [[ "$(get_device_model)" =~ 'Argon ONE UP' ]]; then
+        case "$(get_device_model)" in
+    *'Argon ONE UP'*)
             update_file_if_distinct "${REPO_KEYBOARD_LAYOUTS_DIR}/ro-argononeup" "${KEYBOARD_LAYOUTS_PATH}/ro"
-        else
+            ;;
+    *)
             update_file_if_distinct "${REPO_KEYBOARD_LAYOUTS_DIR}/ro" "${KEYBOARD_LAYOUTS_PATH}/ro"
-        fi
+            ;;
+        esac
     fi
 fi

@@ -1,10 +1,13 @@
-#!/bin/bash
-set -uo pipefail
-SOURCE="${BASH_SOURCE[0]}"
+#!/bin/sh
+set -u
+SOURCE="$0"
 while [ -h "${SOURCE}" ]; do
   EXEDIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
   SOURCE="$(readlink "${SOURCE}")"
-  [[ ${SOURCE} != /* ]] && SOURCE="${EXEDIR}/${SOURCE}"
+  case ${SOURCE} in
+    /*);;
+    *) SOURCE="${EXEDIR}/${SOURCE}" ;;
+  esac
 done
 EXEDIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
 cd "${EXEDIR}"
@@ -12,10 +15,10 @@ cd "${EXEDIR}"
 # Make sure the USER envar is set (on Android it is not)
 [ -z "${USER}" ] && export USER="$(whoami)"
 
-source "${EXEDIR}/scripts/common/filesystem.sh"
-source "${REPO_DIR}/scripts/common/common.sh"
-source "${REPO_DIR}/scripts/common/package-management.sh"
-source "${REPO_DIR}/scripts/common/system-info.sh"
+. "${EXEDIR}/scripts/common/filesystem.sh"
+. "${REPO_DIR}/scripts/common/common.sh"
+. "${REPO_DIR}/scripts/common/package-management.sh"
+. "${REPO_DIR}/scripts/common/system-info.sh"
 
 if ${HAS_SU_PRIVILEGES}; then
     echo "I need SU privileges!"
@@ -78,7 +81,7 @@ run_script "${REPO_SCRIPTS_DIR}/configure-system.sh" # Run after update-rcs.sh
 run_script_as_su "${REPO_SCRIPTS_DIR}/configure-system.sh" # Run after update-rcs.sh
 if [ "${OS}" = 'Linux' ] \
 && ${HAS_GUI} \
-&& ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+&& ! printf '%s\n' "${DISTRO}" | grep -qF 'WSL'; then
     run_script "${REPO_SCRIPTS_DIR}/configure-launchers.sh"
     run_script "${REPO_SCRIPTS_DIR}/configure-autostart-apps.sh"
     run_script "${REPO_SCRIPTS_DIR}/configure-default-apps.sh"
@@ -106,4 +109,4 @@ run_script "${REPO_SCRIPTS_DIR}/clean-files.sh"
 # Assign users and groups
 [ "${OS}" = 'Linux' ] && run_script_as_su "${REPO_SCRIPTS_DIR}/assign-users-and-groups.sh"
 
-source "${HOME}/.bashrc"
+. "${HOME}/.bashrc"

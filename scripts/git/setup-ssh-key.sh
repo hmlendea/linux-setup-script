@@ -1,16 +1,16 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
 
 GITCONFIG_LOCATION="${XDG_CONFIG_HOME}/git/config"
-GITHUB_KEY_SETTINGS_PAGE="https://github.com/settings/keys"
+readonly GITHUB_KEY_SETTINGS_PAGE="https://github.com/settings/keys"
 SSH_CONFIG_FILE_PATH="${HOME}/.ssh/config"
 
-function getGitConfigValue() {
+get_git_config_value() {
     grep "^ *${1} *=" "${GITCONFIG_LOCATION}" | sed 's/ //g' | awk -F= '{print $2}'
 }
 
-EMAIL=$(getGitConfigValue "email")
+EMAIL=$(get_git_config_value "email")
 KEY_FILE_NAME="github_${HOSTNAME}_id_ed25519"
 KEY_FILE_PATH="${HOME}/.ssh/${KEY_FILE_NAME}"
 
@@ -28,12 +28,12 @@ ssh-keygen \
 
 echo "Adding the SSH key to the agent..."
 # Prefer GCR ssh-agent if available (it persists keys across sessions)
-if [[ -S "/run/user/$(id -u)/gcr/.ssh" ]]; then
+if [ -S "/run/user/$(id -u)/gcr/.ssh" ]; then
     export SSH_AUTH_SOCK="/run/user/$(id -u)/gcr/.ssh"
 # Fall back to systemd ssh-agent socket if available
-elif [[ -S "${XDG_RUNTIME_DIR}/ssh-agent.socket" ]] || [[ -S "/run/user/$(id -u)/ssh-agent.socket" ]]; then
+elif [ -S "${XDG_RUNTIME_DIR}/ssh-agent.socket" ] || [ -S "/run/user/$(id -u)/ssh-agent.socket" ]; then
     export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.socket"
-    [[ ! -S "${SSH_AUTH_SOCK}" ]] && export SSH_AUTH_SOCK="/run/user/$(id -u)/ssh-agent.socket"
+    [ ! -S "${SSH_AUTH_SOCK}" ] && export SSH_AUTH_SOCK="/run/user/$(id -u)/ssh-agent.socket"
 else
     eval "$(ssh-agent -s)"
 fi

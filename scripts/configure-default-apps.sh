@@ -1,11 +1,11 @@
-#!/bin/bash
-set -euo pipefail
-source "scripts/common/filesystem.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
-source "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
+#!/bin/sh
+set -eu
+. "scripts/common/filesystem.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
+. "${REPO_SCRIPTS_COMMON_DIR}/package-management.sh"
 
-function update_mimetype_association() {
+update_mimetype_association() {
     local MIMETYPE="${1}"
     local LAUNCHER="${2}"
 
@@ -15,14 +15,14 @@ function update_mimetype_association() {
 
     grep -q "^${MIMETYPE}=${LAUNCHER}$" "${MIMEAPPS_FILE}" && return
 
-    echo -e "Associating the \e[0;33m${MIMETYPE}\e[0m mimetype with \e[0;33m${LAUNCHER}\e[0m..."
+    printf '%b\n' "Associating the \e[0;33m${MIMETYPE}\e[0m mimetype with \e[0;33m${LAUNCHER}\e[0m..."
     local MIMETYPE_ESC=$(echo "${MIMETYPE}" | sed \
                             -e 's/\//\\\//g')
     sed -i '/^'"${MIMETYPE_ESC}"'=/d' "${MIMEAPPS_FILE}"
     echo "${MIMETYPE}=${LAUNCHER}" >> "${MIMEAPPS_FILE}"
 }
 
-function get_first_available_launcher() {
+get_first_available_launcher() {
     while [ "${#}" -gt 1 ]; do
         local BINARY_NAME="${1}"
         local LAUNCHER_NAME="${2}"
@@ -36,7 +36,7 @@ function get_first_available_launcher() {
     done
 }
 
-function does_launcher_exist() {
+does_launcher_exist() {
     local LAUNCHER_NAME="${1}"
 
     [ -z "${LAUNCHER_NAME}" ] && return 1
