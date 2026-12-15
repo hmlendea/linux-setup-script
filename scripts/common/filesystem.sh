@@ -2,14 +2,23 @@
 # Get local path
 SOURCE="$0"
 while [ -h "${SOURCE}" ]; do
-  REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
+  SCRIPT_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
   SOURCE="$(readlink "${SOURCE}")"
   case ${SOURCE} in
     /*);;
-    *) SOURCE="${REPO_DIR}/${SOURCE}" ;;
+    *) SOURCE="${SCRIPT_DIR}/${SOURCE}" ;;
   esac
 done
-REPO_DIR="$( cd -P "$( dirname "${SOURCE}" )/../../.." && pwd )"
+SCRIPT_DIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"
+
+# The repository root is the closest ancestor directory of this file
+# that contains it at scripts/common/filesystem.sh. Walking up makes
+# the resolution independent of the caller's path and working directory.
+REPO_DIR="${SCRIPT_DIR}"
+while [ "${REPO_DIR}" != '/' ] \
+&& [ ! -f "${REPO_DIR}/scripts/common/filesystem.sh" ]; do
+  REPO_DIR="$(dirname "${REPO_DIR}")"
+done
 
 does_directory_exist() {
     local DIRECTORY_PATH="${*}"

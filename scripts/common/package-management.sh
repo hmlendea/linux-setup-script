@@ -159,7 +159,7 @@ is_package_installed() {
         is_github_package_installed "${PACKAGE}" && return 0
         is_webapp_installed "${PACKAGE}" && return 0
     fi
-    
+
     return 1
 }
 
@@ -210,8 +210,7 @@ is_flatpak_installed() {
     local PKG="${1}"
 
     local PACKAGE_NAME=$(echo "${PKG}" | awk -F"/" '{print $1}')
-    local PACKAGE_ARCH=$(echo "${PKG}" | awk -F"/" '{print $2}')
-    local PACKAGE_BRANCH=$(echo "${PKG}" | awk -F"/" '{print $3}')
+    local PACKAGE_BRANCH=$(echo "${PKG}" | awk -F"/" '{print $2}')
 
     ! does_bin_exist 'flatpak' && return 1 # False
 

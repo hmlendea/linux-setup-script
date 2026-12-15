@@ -530,7 +530,7 @@ get_theme_mode() {
 }
 
 get_uptime_seconds() {
-    cut -d. -f1 "${ROOT_PROC}/uptime"
+    cut -d. -f1 "${ROOT_PROC}/uptime" | awk '{print $1}'
 }
 
 get_uptime_text() {

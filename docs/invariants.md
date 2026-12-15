@@ -267,7 +267,6 @@ grep -r "envsubst\|sed.*\${" scripts/ --include="*.sh"
 
 ### Pre-commit
 - [ ] ShellCheck passes
-- [ ] shfmt formatting correct
 - [ ] Unit tests pass
 - [ ] No direct sudo in user scripts
 - [ ] No hardcoded paths

@@ -528,11 +528,12 @@ get_launcher_entry_section_bounds() {
 
         section_found && /^\[.*\]$/ {
             print first_line, NR - 1
+            found_end = 1
             exit
         }
 
         END {
-            if (section_found) {
+            if (section_found && !found_end) {
                 print first_line, NR
             }
         }

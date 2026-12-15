@@ -419,7 +419,7 @@ grep -r "eval\|exec\|source.*\$" scripts/ --include="*.sh"
 
 ```bash
 # Run with shellcheck in CI
-# Run with bats tests
+# Run unit tests: sh tests/run-tests.sh
 # Run in isolated container
 ```
 

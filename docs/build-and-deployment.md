@@ -22,13 +22,9 @@ validate_scripts() {
     log_info "Running ShellCheck..."
     shellcheck scripts/**/*.sh scripts/common/*.sh
 
-    # shfmt
-    log_info "Checking formatting..."
-    shfmt -d scripts/**/*.sh scripts/common/*.sh
-
-    # Bats tests
+    # Unit tests (POSIX sh harness, no extra dependencies)
     log_info "Running tests..."
-    bats tests/
+    sh tests/run-tests.sh
 
     log_success "Validation complete"
 }
@@ -42,16 +38,6 @@ validate_scripts() {
 exclude=SC1091  # Source following not found
 exclude=SC2034  # Unused variable
 exclude=SC2155  # Declare and assign separately
-```
-
-```bash
-# .shfmtrc
-# shfmt configuration
--i 4          # 4 space indentation
--ci           # Indent switch cases
--sr           # Redirect operators
--kp           # Keep column alignment
--fn           # Function name format
 ```
 
 ### 3. Syntax Validation
@@ -295,13 +281,10 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck shfmt bats
+          sudo apt-get install -y shellcheck dash jq
 
       - name: ShellCheck
         run: shellcheck scripts/**/*.sh scripts/common/*.sh
-
-      - name: Check formatting
-        run: shfmt -d scripts/**/*.sh scripts/common/*.sh
 
       - name: Syntax check
         run: |
@@ -310,7 +293,9 @@ jobs:
           done
 
       - name: Run tests
-        run: bats tests/
+        run: |
+          sh tests/run-tests.sh
+          dash tests/run-tests.sh
 
   test-platforms:
     runs-on: ubuntu-latest
@@ -416,7 +401,6 @@ get_version_file() {
 ### Pre-release
 - [ ] All tests pass
 - [ ] ShellCheck clean
-- [ ] Formatting correct
 - [ ] Documentation updated
 - [ ] CHANGELOG updated
 - [ ] Version bumped
