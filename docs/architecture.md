@@ -167,7 +167,7 @@ cargo install                         pacman/apt/apk install (system)
 3. **Platform guards** — GUI config wrapped in `if ${HAS_GUI}`; Android guarded by `IS_ANDROID`
 4. **Binary existence checks** — `update_file_if_binary_exists` before deploying app configs
 5. **Ordering** — `run.sh` enforces strict phase sequence; dependencies flow forward
-6. **Failure isolation** — No `set -e` at top level; individual script failures don't halt orchestration
+6. **Failure isolation** — `run.sh` alone uses `set -uo pipefail` (no `-e`); entry scripts use `set -euo pipefail`, so individual script failures don't halt orchestration. Libraries apply strict mode only when executed directly, never when sourced
 7. **Environment consistency** — `LANG=en_US.UTF-8` forced for deterministic command output
 8. **Distro awareness** — All package operations dispatch via `DISTRO_FAMILY`
 9. **Resolution awareness** — All sizing derives from detected screen dimensions

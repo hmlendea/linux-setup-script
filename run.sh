@@ -1,4 +1,5 @@
 #!/bin/bash
+set -uo pipefail
 SOURCE="${BASH_SOURCE[0]}"
 while [ -h "${SOURCE}" ]; do
   EXEDIR="$( cd -P "$( dirname "${SOURCE}" )" && pwd )"

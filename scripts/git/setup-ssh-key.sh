@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/filesystem.sh"
 
 GITCONFIG_LOCATION="${XDG_CONFIG_HOME}/git/config"

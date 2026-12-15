@@ -1,4 +1,7 @@
 #!/bin/bash
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
+fi
 
 function set_linux_permission() {
     local APPLICATION="${1}" && shift

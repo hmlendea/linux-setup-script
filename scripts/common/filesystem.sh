@@ -1,4 +1,7 @@
 #!/bin/bash
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
+fi
 
 # Get local path
 SOURCE="${BASH_SOURCE[0]}"
@@ -55,7 +58,7 @@ ROOT_SRV="${ROOT_PATH}/srv"
 ROOT_SYS="${ROOT_PATH}/sys"
 ROOT_USR="${ROOT_PATH}/usr"
 
-[ "${DISTRO_FAMILY}" = 'Android' ] && ROOT_USR="${ROOT_PATH}"
+[ "${DISTRO_FAMILY:-}" = 'Android' ] && ROOT_USR="${ROOT_PATH}"
 
 ROOT_BOOT_FIRMWARE="${ROOT_BOOT}/firmware"
 ROOT_ETC_XDG="${ROOT_ETC}/xdg"
@@ -83,8 +86,8 @@ LINUX_SETUP_SCRIPT_PACKAGES_DIR="${LINUX_SETUP_SCRIPT_DATA_DIR}/packages"
 UDEV_RULES_DIR="${ROOT_ETC}/udev/rules.d"
 
 # Username and home directory
-USER_REAL=${SUDO_USER}
-[ -z "${USER_REAL}" ] && USER_REAL=${USER}
+USER_REAL="${SUDO_USER:-}"
+[ -z "${USER_REAL}" ] && USER_REAL="${USER:-}"
 
 HOME_REAL=$(grep "${USER_REAL}" "${ROOT_PATH}/etc/passwd" 2>/dev/null | cut -f6 -d":")
 [ "${USER_REAL}" = 'root' ] && HOME_REAL="${ROOT_PATH}/root"
@@ -97,12 +100,12 @@ if ! does_directory_exist "${HOME_REAL}"; then
     fi
 fi
 
-[ -z "${HOME}" ]                && HOME="${HOME_REAL}"
+[ -z "${HOME:-}" ]                && HOME="${HOME_REAL}"
 
-[ -z "${XDG_CACHE_HOME}" ]      && XDG_CACHE_HOME="${HOME}/.cache"
-[ -z "${XDG_CONFIG_HOME}" ]     && XDG_CONFIG_HOME="${HOME}/.config"
-[ -z "${XDG_DATA_HOME}" ]       && XDG_DATA_HOME="${HOME}/.local/share"
-[ -z "${XDG_STATE_HOME}" ]      && XDG_STATE_HOME="${HOME}/.local/state"
+[ -z "${XDG_CACHE_HOME:-}" ]      && XDG_CACHE_HOME="${HOME}/.cache"
+[ -z "${XDG_CONFIG_HOME:-}" ]     && XDG_CONFIG_HOME="${HOME}/.config"
+[ -z "${XDG_DATA_HOME:-}" ]       && XDG_DATA_HOME="${HOME}/.local/share"
+[ -z "${XDG_STATE_HOME:-}" ]      && XDG_STATE_HOME="${HOME}/.local/state"
 
 function configure_xdg_directory() {
     local XDG_DIR="${1}" && shift
@@ -110,7 +113,7 @@ function configure_xdg_directory() {
 
     local XDG_DIR_PATH=""
 
-    does_file_exist "${XDG_CONFIG_DIR}/user-dirs.dirs" && XDG_DIR_PATH=$(cat "${XDG_CONFIG_DIR}/user-dirs.dirs" | grep "${XDG_VARIABLE_NAME}" | awk -F'=' '{print $2}')
+    does_file_exist "${XDG_CONFIG_HOME:-}/user-dirs.dirs" && XDG_DIR_PATH=$(cat "${XDG_CONFIG_HOME:-}/user-dirs.dirs" | grep "${XDG_VARIABLE_NAME}" | awk -F'=' '{print $2}')
 
     while [ -z "${XDG_DIR_PATH}" ] && [ -n "${1}" ]; do
         [ -e "${1}" ] && XDG_DIR_PATH="${1}"

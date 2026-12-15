@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/filesystem.sh"
 source "${REPO_DIR}/scripts/common/common.sh"
 source "${REPO_DIR}/scripts/common/system-info.sh"

@@ -8,6 +8,13 @@ in the linux-setup-script repository.
 The repository uses a layered error handling approach with consistent patterns
 across all scripts and modules.
 
+## Strict Mode
+
+- Entry scripts (`scripts/*.sh`, `scripts/git/*.sh`): `set -euo pipefail` after the shebang
+- `run.sh`: `set -uo pipefail` (no `-e`) — preserves failure isolation across phases
+- Libraries (`scripts/common/*.sh`): strict mode only inside the direct-execution
+  guard (`[[ "${BASH_SOURCE[0]}" == "${0}" ]]`); sourcing never changes shell flags
+
 ## Error Handling Layers
 
 ### 1. Foundation Layer (common.sh)

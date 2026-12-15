@@ -1,5 +1,6 @@
 #!/bin/bash
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
     source "scripts/common/filesystem.sh"
     source "${REPO_DIR}/scripts/common/common.sh"
 fi

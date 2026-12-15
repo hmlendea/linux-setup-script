@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/filesystem.sh"
 source "${REPO_SCRIPTS_DIR}/common/common.sh"
 source "${REPO_SCRIPTS_DIR}/common/package-management.sh"

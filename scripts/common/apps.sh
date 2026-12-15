@@ -1,4 +1,7 @@
 #!/bin/bash
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
+fi
 source "scripts/common/filesystem.sh"
 
 function get_firefox_profiles_dir() {

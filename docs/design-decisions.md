@@ -26,7 +26,7 @@ This document records key architectural and design choices with their rationale.
 - Guarantees correct dependency ordering (repos → packages → config → system)
 - Single entry point for users; no need to remember script sequence
 - Atomic "full provisioning" operation; partial runs via individual scripts
-- Failure isolation: individual script failures don't halt `run.sh` (no `set -e`)
+- Failure isolation: individual script failures don't halt `run.sh` (`run.sh` uses `set -uo pipefail` without `-e`; entry scripts use `set -euo pipefail`)
 
 **Trade-offs**:
 - Long execution time for full run (~10-30 minutes)

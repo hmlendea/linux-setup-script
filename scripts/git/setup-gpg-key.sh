@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/filesystem.sh"
 
 GNUPG_PATH="${XDG_DATA_HOME}/gnupg"

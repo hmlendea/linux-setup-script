@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/common.sh"
 
 GROUPS_FILE="${ROOT_ETC}/group"

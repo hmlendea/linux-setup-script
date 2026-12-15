@@ -1,14 +1,17 @@
 #!/bin/bash
-[ -n "${DISTRO_FAMILY}" ] && return
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
+fi
+[ -n "${DISTRO_FAMILY:-}" ] && return
 
 source "scripts/common/filesystem.sh"
 source "${REPO_DIR}/scripts/common/common.sh"
 
 function get_screen_width() {
-    if [ "${DEVICE_MODEL}" = "Steam Deck" ]; then
+    if [ "${DEVICE_MODEL:-}" = "Steam Deck" ]; then
         echo 1280
         return
-    elif [ "${DEVICE_MODEL}" = "Xiaomi Redmi Note 4X" ]; then
+    elif [ "${DEVICE_MODEL:-}" = "Xiaomi Redmi Note 4X" ]; then
 	    echo 1080
         return
     fi
@@ -18,13 +21,13 @@ function get_screen_width() {
         return
     fi
 
-    if [ "${XDG_SESSION_TYPE}" = 'wayland' ]; then
+    if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'refresh' | head -n 1 | sed 's/.*width: \([1-9][0-9]*\)\s*px.*/\1/g'
         else
             echo 0
         fi
-    elif [ -n "${DISPLAY}" ]; then
+    elif [ -n "${DISPLAY:-}" ]; then
         if does_bin_exist 'xrandr'; then
             xrandr | grep -w connected | grep primary | sed 's/^.*primary \([0-9][0-9]*\)x.*/\1/g'
         elif does_bin_exist 'xdpyinfo'; then
@@ -38,13 +41,13 @@ function get_screen_width() {
 }
 
 function get_screen_width_millimetres() {
-    if [ "${XDG_SESSION_TYPE}" = 'wayland' ]; then
+    if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'physical_' | head -n 1 | sed 's/.*physical_width: \([1-9][0-9]*\)\s*mm.*/\1/g'
         else
             echo 0
         fi
-    elif [ -n "${DISPLAY}" ]; then
+    elif [ -n "${DISPLAY:-}" ]; then
         if does_bin_exist 'xrandr'; then
             xrandr | grep -w connected | grep primary | sed 's/.* \([0-9]\+\)mm x [0-9]\+mm.*/\1/g'
         elif does_bin_exist 'xdpyinfo'; then
@@ -63,10 +66,10 @@ function get_screen_width_inches() {
 }
 
 function get_screen_height() {
-    if [ "${DEVICE_MODEL}" = 'Steam Deck' ]; then
+    if [ "${DEVICE_MODEL:-}" = 'Steam Deck' ]; then
         echo 800
         return
-    elif [ "${DEVICE_MODEL}" = 'Xiaomi Redmi Note 4X' ]; then
+    elif [ "${DEVICE_MODEL:-}" = 'Xiaomi Redmi Note 4X' ]; then
 	    echo 1920
         return
     fi
@@ -76,13 +79,13 @@ function get_screen_height() {
         return
     fi
 
-    if [ "${XDG_SESSION_TYPE}" = 'wayland' ]; then
+    if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'refresh' | head -n 1 | sed 's/.*height: \([1-9][0-9]*\)\s*px.*/\1/g'
         else
             echo 0
         fi
-    elif [ -n "${DISPLAY}" ]; then
+    elif [ -n "${DISPLAY:-}" ]; then
         if does_bin_exist 'xrandr'; then
             xrandr | grep -w connected | grep primary | sed 's/^.*primary [0-9]\+x\([0-9]\+\).*/\1/g'
         elif does_bin_exist 'xdpyinfo'; then
@@ -96,13 +99,13 @@ function get_screen_height() {
 }
 
 function get_screen_height_millimetres() {
-    if [ "${XDG_SESSION_TYPE}" = 'wayland' ]; then
+    if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
         if does_bin_exist 'wayland-info'; then
             wayland-info | grep 'physical_' | head -n 1 | sed 's/.*physical_height: \([1-9][0-9]*\)\s*mm.*/\1/g'
         else
             echo 0
         fi
-    elif [ -n "${DISPLAY}" ]; then
+    elif [ -n "${DISPLAY:-}" ]; then
         if does_bin_exist 'xrandr'; then
             xrandr | grep -w connected | grep primary | sed 's/.* [0-9]\+mm x \([0-9]\+\)mm.*/\1/g'
         elif does_bin_exist 'xdpyinfo'; then
@@ -116,7 +119,7 @@ function get_screen_height_millimetres() {
 }
 
 function get_screen_dpi() {
-    if [ "${DEVICE_MODEL}" = 'Xiaomi Redmi Note 4X' ]; then
+    if [ "${DEVICE_MODEL:-}" = 'Xiaomi Redmi Note 4X' ]; then
 	    echo 401
         return
     fi
@@ -124,12 +127,12 @@ function get_screen_dpi() {
     local RESOLUTION_H=$(get_screen_width)
 
     if [ -z "${RESOLUTION_H}" ] || [ "${RESOLUTION_H}" -eq 0 ]; then
-        if [ "${XDG_SESSION_TYPE}" = 'wayland' ]; then
+        if [ "${XDG_SESSION_TYPE:-}" = 'wayland' ]; then
             echo 0 # Wayland not yet supported
             return
         fi
 
-        if [ -n "${DISPLAY}" ] && does_bin_exist 'xdpyinfo'; then
+        if [ -n "${DISPLAY:-}" ] && does_bin_exist 'xdpyinfo'; then
             xdpyinfo | grep 'resolution' | sed 's/^[^0-9]*\([0-9]*\)x[0-9]*.*/\1/g'
         else
             echo 0
@@ -209,12 +212,12 @@ function get_device_model() {
     elif [ -f "${ROOT_PROC}/device-tree/model" ]; then
         local DEVICE_MODEL=$(cat -A "${ROOT_PROC}/device-tree/model")
 
-        if echo "${DEVICE_MODEL}" | grep -q "Raspberry Pi 3"; then
+        if echo "${DEVICE_MODEL:-}" | grep -q "Raspberry Pi 3"; then
             echo 'Raspberry Pi 3'
-        elif echo "${DEVICE_MODEL}" | grep -q "Raspberry Pi 4"; then
+        elif echo "${DEVICE_MODEL:-}" | grep -q "Raspberry Pi 4"; then
             echo 'Raspberry Pi 4'
         else
-        	echo "${DEVICE_MODEL}" | sed 's/[@\^\$]*$//g'
+        	echo "${DEVICE_MODEL:-}" | sed 's/[@\^\$]*$//g'
         fi
     elif [ -f "${ROOT_PROC}/ish/version" ]; then
         echo 'iPhone'
@@ -227,7 +230,7 @@ function is_raspberry_pi() {
 }
 
 function get_os_language() {
-    local OS_LANGUAGE
+    local OS_LANGUAGE=""
 
     [ -f "${ROOT_ETC}/locale.conf" ] && OS_LANGUAGE=$(grep "^LANG=" "${ROOT_ETC}/locale.conf" | sed 's/^[^=]*=\([^.]*\).*/\1/g')
     [ -z "${OS_LANGUAGE}" ] && OS_LANGUAGE='en_GB'
@@ -238,21 +241,21 @@ function get_os_language() {
 function get_soc_name() {
     local SOC_MODEL=''
 
-    if [ -z "${SOC_MODEL}" ] \
+    if [ -z "${SOC_MODEL:-}" ] \
     && [ -f "${ROOT_PROC}/cpuinfo" ]; then
         SOC_MODEL=$(cat "${ROOT_PROC}/cpuinfo" | \
             grep "^Hardware\s*:" | \
             awk -F: '{print $2}')
     fi
 
-    if [ -z "${SOC_MODEL}" ] \
+    if [ -z "${SOC_MODEL:-}" ] \
     && [ -f "${ROOT_PROC}/cpuinfo" ]; then
         SOC_MODEL=$(cat "${ROOT_PROC}/cpuinfo" | \
             grep "^model name" | \
             awk -F: '{print $2}')
     fi
 
-    if [ -z "${SOC_MODEL}" ] \
+    if [ -z "${SOC_MODEL:-}" ] \
     && [ -f "${ROOT_SYS_PCI_DEVICES}" ] \
     && does_bin_exist 'lspci'; then
         if lspci | grep -q "\sPCI bridge:.*BCM[0-9]\+\s"; then
@@ -263,18 +266,18 @@ function get_soc_name() {
         fi
     fi
 
-    if [ -z "${SOC_MODEL}" ] \
-    && [ -n "${DEVICE_MODEL}" ]; then
-        if [ "${DEVICE_MODEL}" = "Raspberry Pi 3" ]; then
+    if [ -z "${SOC_MODEL:-}" ] \
+    && [ -n "${DEVICE_MODEL:-}" ]; then
+        if [ "${DEVICE_MODEL:-}" = "Raspberry Pi 3" ]; then
             SOC_MODEL='BCM2837'
-        elif [ "${DEVICE_MODEL}" = "Raspberry Pi 4" ]; then
+        elif [ "${DEVICE_MODEL:-}" = "Raspberry Pi 4" ]; then
             SOC_MODEL='BCM2711'
-        elif [ "${DEVICE_MODEL}" = "Xiaomi Redmi Note 4X" ]; then
+        elif [ "${DEVICE_MODEL:-}" = "Xiaomi Redmi Note 4X" ]; then
             SOC_MODEL='MSM8953'
         fi
     fi
 
-    SOC_MODEL=$(echo "${SOC_MODEL}" | \
+    SOC_MODEL=$(echo "${SOC_MODEL:-}" | \
             head -n 1 | sed \
                 -e 's/ Technologies//g' \
                 -e 's/\sInc\s//g' \
@@ -283,12 +286,12 @@ function get_soc_name() {
                 -e 's/\s*$//g' \
                 -e 's/\s\+/ /g')
 
-    echo "${SOC_MODEL}"
+    echo "${SOC_MODEL:-}"
 }
 
 function get_soc_model() {
-    if [ -n "${SOC_FAMILY}" ]; then
-        get_soc_name | sed 's/'"${SOC_FAMILY}"'//g'
+    if [ -n "${SOC_FAMILY:-}" ]; then
+        get_soc_name | sed 's/'"${SOC_FAMILY:-}"'//g'
     else
         get_soc_name
     fi
@@ -312,11 +315,11 @@ function get_cpu_model() {
     local FAMILY="$(get_cpu_family)"
     local MODEL=""
 
-    [[ "${SOC_MODEL}" == "BCM2835" ]] && MODEL="ARM1176JZF-S"
-    [[ "${SOC_MODEL}" == "BCM2837" ]] && MODEL="Cortex-A53"
-    [[ "${SOC_MODEL}" == "BCM2711" ]] && MODEL="Cortex-A73"
-    [[ "${SOC_MODEL}" == "MSM8953" ]] && MODEL="Cortex-A53"
-    [[ "${SOC_MODEL}" == "SDM660" ]] && MODEL="Kryo 260"
+    [[ "${SOC_MODEL:-}" == "BCM2835" ]] && MODEL="ARM1176JZF-S"
+    [[ "${SOC_MODEL:-}" == "BCM2837" ]] && MODEL="Cortex-A53"
+    [[ "${SOC_MODEL:-}" == "BCM2711" ]] && MODEL="Cortex-A73"
+    [[ "${SOC_MODEL:-}" == "MSM8953" ]] && MODEL="Cortex-A53"
+    [[ "${SOC_MODEL:-}" == "SDM660" ]] && MODEL="Kryo 260"
 
     if [ -z "${MODEL}" ] \
     && [ -f "${ROOT_PROC}/cpuinfo" ]; then
@@ -418,7 +421,7 @@ function get_cpu_family() {
         VENDOR="$(get_cpu_vendor_from_line ${CPU_LINE})"
     fi
 
-    [ -z "${VENDOR}" ] && VENDOR="${SOC_FAMILY}"
+    [ -z "${VENDOR}" ] && VENDOR="${SOC_FAMILY:-}"
 
     echo "${VENDOR}"
 }
@@ -438,7 +441,7 @@ function get_gpu_family() {
     fi
 
     if [ -z "${VENDOR}" ] && [ "${ARCH_FAMILY}" == "arm" ]; then
-        VENDOR="${SOC_FAMILY}"
+        VENDOR="${SOC_FAMILY:-}"
     fi
 
     [ -z "${VENDOR}" ] && VENDOR="${CPU_FAMILY}"
@@ -449,11 +452,11 @@ function get_gpu_family() {
 function get_gpu_model() {
     local MODEL=""
 
-    [[ "${SOC_MODEL}" == "BCM2835" ]] && MODEL="VideoCore IV"
-    [[ "${SOC_MODEL}" == "BCM2837" ]] && MODEL="VideoCore IV"
-    [[ "${SOC_MODEL}" == "BCM2711" ]] && MODEL="VideoCore VI"
-    [[ "${SOC_MODEL}" == "MSM8953" ]] && MODEL="Adreno 506"
-    [[ "${SOC_MODEL}" == "SDM660" ]] && MODEL="Adreno 512"
+    [[ "${SOC_MODEL:-}" == "BCM2835" ]] && MODEL="VideoCore IV"
+    [[ "${SOC_MODEL:-}" == "BCM2837" ]] && MODEL="VideoCore IV"
+    [[ "${SOC_MODEL:-}" == "BCM2711" ]] && MODEL="VideoCore VI"
+    [[ "${SOC_MODEL:-}" == "MSM8953" ]] && MODEL="Adreno 506"
+    [[ "${SOC_MODEL:-}" == "SDM660" ]] && MODEL="Adreno 512"
 
     if [ -z "${MODEL}" ] \
     && does_bin_exist "lspci" \
@@ -483,7 +486,7 @@ function get_gpu_model() {
 }
 
 function get_gpu() {
-    echo "${GPU_FAMILY} ${GPU_MODEL}" | sed 's/^\s*//g'
+    echo "${GPU_FAMILY:-} ${GPU_MODEL:-}" | sed 's/^\s*//g'
 }
 
 function get_driver() {
@@ -589,13 +592,12 @@ function get_audio_driver() {
 }
 
 function get_display_server() {
-    local WINDOW_MANAGER
-    WINDOW_MANAGER="${XDG_SESSION_TYPE}"
+    local WINDOW_MANAGER="${XDG_SESSION_TYPE:-}"
 
     if [ -z "${WINDOW_MANAGER}" ]; then
-        if [ -n "${WAYLAND_DISPLAY}" ]; then
+        if [ -n "${WAYLAND_DISPLAY:-}" ]; then
             WINDOW_MANAGER='wayland'
-        elif [ -n "${DISPLAY}" ]; then
+        elif [ -n "${DISPLAY:-}" ]; then
             WINDOW_MANAGER='x11'
         fi
     fi
@@ -618,14 +620,14 @@ function get_chassis_type() {
         return
     fi
 
-    if [[ ${DEVICE_MODEL} =~ 'iPhone' ]]; then
+    if [[ ${DEVICE_MODEL:-} =~ 'iPhone' ]]; then
         echo 'Phone'
         return
     fi
 
     if [ -d "${ROOT_SYS}/module/battery" ] \
     && [ -d "${ROOT_PROC}/acpi/button/lid" ]; then
-        if [ "${DISTRO}" = 'SteamOS' ]; then
+        if [ "${DISTRO:-}" = 'SteamOS' ]; then
             echo 'Gaming Handheld'
         else
             echo 'Laptop'
@@ -634,20 +636,20 @@ function get_chassis_type() {
         return
     fi
 
-    if [ "${DISTRO_FAMILY}" = 'Android' ] \
-    || [ "${DISTRO}" = 'postmarketOS' ]; then
+    if [ "${DISTRO_FAMILY:-}" = 'Android' ] \
+    || [ "${DISTRO:-}" = 'postmarketOS' ]; then
         echo 'Phone'
         return
     fi
 
-    if [ "${DESKTOP_ENVIRONMENT}" = 'Phosh' ]; then
+    if [ "${DESKTOP_ENVIRONMENT:-}" = 'Phosh' ]; then
         echo 'Phone'
         return
     fi
 
     local DEVICE_MODEL="$(get_device_model)"
 
-    if [[ "${DEVICE_MODEL}" =~ 'Argon ONE UP' ]]; then
+    if [[ "${DEVICE_MODEL:-}" =~ 'Argon ONE UP' ]]; then
         echo 'Laptop'
         return
     fi
@@ -672,8 +674,8 @@ function get_chassis_type() {
 }
 
 function gpu_has_optimus_support() {
-    if [ "${GPU_FAMILY}" = "Nvidia" ]; then
-        if [ "${GPU_MODEL}" = "GeForce 610M" ]; then
+    if [ "${GPU_FAMILY:-}" = "Nvidia" ]; then
+        if [ "${GPU_MODEL:-}" = "GeForce 610M" ]; then
             return 0 # True
         fi
     fi
@@ -682,7 +684,7 @@ function gpu_has_optimus_support() {
 }
 
 function is_distro_immutable() {
-    if [ "${DISTRO}" = "SteamOS" ]; then
+    if [ "${DISTRO:-}" = "SteamOS" ]; then
         return 0 # True
     fi
 
@@ -690,6 +692,10 @@ function is_distro_immutable() {
 }
 
 # Distribution
+OS="${OS:-}"
+DISTRO="${DISTRO:-}"
+DISTRO_FAMILY="${DISTRO_FAMILY:-}"
+
 KERNEL_VERSION=$(uname -r)
 
 if [ -f "${ROOT_ETC}/rpi-issue" ]; then
@@ -697,7 +703,7 @@ if [ -f "${ROOT_ETC}/rpi-issue" ]; then
     DISTRO='Raspberry Pi OS'
 elif [ -f "${ROOT_ETC}/os-release" ]; then
 	OS=$(grep "^PRETTY_NAME" "${ROOT_ETC}/os-release" | tail -n 1 | awk -F'=' '{print $2}' | sed 's/LTS//g' | sed 's/\s*$//g' | sed 's/\"//g')
-	[ -z "${OS}" ] && OS=$(grep "^NAME" "${ROOT_ETC}/os-release" | tail -n 1 | awk -F'=' '{print $2}' | sed 's/\"//g')
+	[ -z "${OS:-}" ] && OS=$(grep "^NAME" "${ROOT_ETC}/os-release" | tail -n 1 | awk -F'=' '{print $2}' | sed 's/\"//g')
     DISTRO=$(grep "^ID=" "${ROOT_ETC}/os-release" | tail -n 1 | awk -F'=' '{print $2}' | sed 's/\"//g')
 else
     DISTRO=$(echo "${KERNEL_VERSION}" | sed \
@@ -709,36 +715,36 @@ else
 fi
 
 if does_bin_exist 'uname'; then
-    [ -z "${OS}" ] && OS=$(uname -s)
+    [ -z "${OS:-}" ] && OS=$(uname -s)
     uname -r | grep -q "valve.*neptune" && DISTRO="SteamOS"
 fi
 
-if [ "${DISTRO}" = "alpine" ]; then
+if [ "${DISTRO:-}" = "alpine" ]; then
     DISTRO='Alpine Linux'
     DISTRO_FAMILY='Alpine'
     OS='Linux'
-elif [ "${DISTRO}" = "arch" ] \
-  || [ "${DISTRO}" = "ARCH" ]; then
+elif [ "${DISTRO:-}" = "arch" ] \
+  || [ "${DISTRO:-}" = "ARCH" ]; then
     DISTRO='Arch Linux'
     DISTRO_FAMILY='Arch'
     OS='Linux'
-elif [ "${DISTRO}" = "debian" ]; then
+elif [ "${DISTRO:-}" = "debian" ]; then
     DISTRO='Debian'
     DISTRO_FAMILY='Debian'
     OS='Linux'
-elif [ "${DISTRO}" = "lineageos" ] || [ $(uname -a | grep -c "Android") -ge 1 ]; then
+elif [ "${DISTRO:-}" = "lineageos" ] || [ $(uname -a | grep -c "Android") -ge 1 ]; then
     DISTRO='LineageOS'
     DISTRO_FAMILY='Android'
     OS='Android'
-elif [ "${DISTRO}" = 'Raspberry Pi OS' ]; then
+elif [ "${DISTRO:-}" = 'Raspberry Pi OS' ]; then
     DISTRO_FAMILY='Debian'
     OS='Linux'
-elif [ "${DISTRO}" = 'SteamOS' ]; then
+elif [ "${DISTRO:-}" = 'SteamOS' ]; then
     DISTRO_FAMILY='Arch'
     OS='Linux'
     DEVICE_MODEL='Steam Deck'
-elif [ "${DISTRO}" = 'ubuntu' ] \
-  || [ "${DISTRO}" = 'Ubuntu' ]; then
+elif [ "${DISTRO:-}" = 'ubuntu' ] \
+  || [ "${DISTRO:-}" = 'Ubuntu' ]; then
     DISTRO='Ubuntu'
     DISTRO_FAMILY='Ubuntu'
     OS='Linux'
@@ -746,7 +752,7 @@ fi
 
 if [ "${OS}" = 'Alpine Linux' ] \
 || [ "${OS}" = 'postmarketOS' ] \
-|| [ "${DISTRO}" = 'alpine' ]; then
+|| [ "${DISTRO:-}" = 'alpine' ]; then
     DISTRO_FAMILY='Alpine'
     OS='Linux'
 elif [ "${OS}" = 'Arch Linux ARM' ]; then
@@ -769,7 +775,7 @@ elif [ "${OS}" = 'postmarketOS' ]; then
 	DISTRO='postmarketOS'
 fi
 
-does_bin_exist 'uname' && uname -r | grep -q 'Microsoft' && DISTRO="${DISTRO} WSL"
+does_bin_exist 'uname' && uname -r | grep -q 'Microsoft' && DISTRO="${DISTRO:-} WSL"
 
 # Destkp Environment
 if [ -f "${ROOT_USR_BIN}/gnome-session" ]; then
@@ -783,22 +789,22 @@ else
     DESKTOP_ENVIRONMENT="None"
 fi
 
-[ "${DISTRO}" = "SteamOS" ] && DESKTOP_ENVIRONMENT="KDE"
+[ "${DISTRO:-}" = "SteamOS" ] && DESKTOP_ENVIRONMENT="KDE"
 
 # System characteristics
 DEVICE_MODEL="$(get_device_model)"
 CPU_MODEL="$(get_cpu_model)"
-[ -z "${ARCH}" ] && ARCH="$(get_arch)"
-[ -z "${ARCH_FAMILY}" ] && ARCH_FAMILY="$(get_arch_family ${ARCH})"
-[ -z "${SOC_FAMILY}" ] && SOC_FAMILY="$(get_soc_family)"
-[ -z "${SOC_MODEL}" ] && SOC_MODEL="$(get_soc_model)"
-[ -z "${SOC}" ] && SOC="$(get_soc)"
-[ -z "${CPU_FAMILY}" ] && CPU_FAMILY="$(get_cpu_family)"
-[ -z "${CPU_MODEL}" ] && CPU_MODEL="$(get_cpu_model)"
-[ -z "${CPU}" ] && CPU="$(get_cpu)"
-[ -z "${GPU_FAMILY}" ] && GPU_FAMILY="$(get_gpu_family)"
-[ -z "${GPU_MODEL}" ] && GPU_MODEL="$(get_gpu_model)"
-[ -z "${GPU}" ] && GPU="$(get_gpu)"
+[ -z "${ARCH:-}" ] && ARCH="$(get_arch)"
+[ -z "${ARCH_FAMILY:-}" ] && ARCH_FAMILY="$(get_arch_family ${ARCH})"
+[ -z "${SOC_FAMILY:-}" ] && SOC_FAMILY="$(get_soc_family)"
+[ -z "${SOC_MODEL:-}" ] && SOC_MODEL="$(get_soc_model)"
+[ -z "${SOC:-}" ] && SOC="$(get_soc)"
+[ -z "${CPU_FAMILY:-}" ] && CPU_FAMILY="$(get_cpu_family)"
+[ -z "${CPU_MODEL:-}" ] && CPU_MODEL="$(get_cpu_model)"
+[ -z "${CPU:-}" ] && CPU="$(get_cpu)"
+[ -z "${GPU_FAMILY:-}" ] && GPU_FAMILY="$(get_gpu_family)"
+[ -z "${GPU_MODEL:-}" ] && GPU_MODEL="$(get_gpu_model)"
+[ -z "${GPU:-}" ] && GPU="$(get_gpu)"
 
 CHASSIS_TYPE="$(get_chassis_type)"
 POWERFUL_PC=false
@@ -852,13 +858,13 @@ else
     [ -d "${ROOT_SYS}/firmware/efi/efivars" ] && HAS_EFI_SUPPORT=true
 fi
 
-if [ "${DESKTOP_ENVIRONMENT}" != 'None' ] \
+if [ "${DESKTOP_ENVIRONMENT:-}" != 'None' ] \
 || [ -f "${ROOT_ETC}/systemd/system/display-manager.service" ]; then
-    if ! [[ "${DISTRO}" =~ 'WSL' ]]; then
+    if ! [[ "${DISTRO:-}" =~ 'WSL' ]]; then
         HAS_GUI=true
     fi
 else
-    case ${HOSTNAME} in
+    case ${HOSTNAME:-} in
         'iPhone'*)  HAS_GUI=false ;;
         *'PC')      HAS_GUI=true ;;
         *'Pi')      HAS_GUI=false ;;
@@ -880,7 +886,7 @@ else
     IS_GENERAL_PURPOSE_DEVICE=false
 fi
 
-if ! ${HAS_GUI} || [ "${DESKTOP_ENVIRONMENT}" = 'None' ]; then
+if ! ${HAS_GUI} || [ "${DESKTOP_ENVIRONMENT:-}" = 'None' ]; then
     HAS_GUI=false
     DESKTOP_ENVIRONMENT=''
 
@@ -889,7 +895,7 @@ if ! ${HAS_GUI} || [ "${DESKTOP_ENVIRONMENT}" = 'None' ]; then
 fi
 
 if [ "${CHASSIS_TYPE}" = 'Laptop' ] \
-|| [ "${CHASISS_TYPE}" = 'Desktop' ]; then
+|| [ "${CHASISS_TYPE:-}" = 'Desktop' ]; then
     DEVICE_TYPE='PC'
 elif [ "${CHASSIS_TYPE}" = 'Phone' ]; then
     DEVICE_TYPE='Mobile'
@@ -898,7 +904,7 @@ elif [ "${CHASSIS_TYPE}" = 'SBC' ]; then
 fi
 
 if does_bin_exist 'sudo'; then
-    if [ "${DISTRO_FAMILY}" = 'Android' ]; then
+    if [ "${DISTRO_FAMILY:-}" = 'Android' ]; then
         if [ -f '/sbin/su' ] \
         || [ -f '/bin/su' ]; then
             HAS_SU_PRIVILEGES=true
@@ -910,4 +916,6 @@ else
     HAS_SU_PRIVILEGES=false
 fi
 
-[ "${UID}" -eq 0 ] && HAS_SU_PRIVILEGES=true
+if [ "${UID}" -eq 0 ]; then
+    HAS_SU_PRIVILEGES=true
+fi

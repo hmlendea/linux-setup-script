@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source "scripts/common/filesystem.sh"
 source "${REPO_SCRIPTS_COMMON_DIR}/apps.sh"
 source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"

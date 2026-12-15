@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 source 'scripts/common/common.sh'
 
 GRUB_CFG_PATH="${ROOT_BOOT}/grub/grub.cfg"

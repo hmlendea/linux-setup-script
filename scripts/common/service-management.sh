@@ -1,5 +1,8 @@
 #!/bin/bash
-[ -z "${GLOBAL_LAUNCHERS_DIR}" ] && source "scripts/common/filesystem.sh"
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    set -euo pipefail
+fi
+[ -z "${GLOBAL_LAUNCHERS_DIR:-}" ] && source "scripts/common/filesystem.sh"
 source "${REPO_SCRIPTS_COMMON_DIR}/common.sh"
 source "${REPO_SCRIPTS_COMMON_DIR}/config.sh"
 
