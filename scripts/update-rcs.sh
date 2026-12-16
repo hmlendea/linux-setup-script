@@ -26,7 +26,7 @@ set_config_value "${HOME}/.profile" 'export XDG_DOWNLOAD_DIR'       "\"${XDG_DOW
 set_config_value "${HOME}/.profile" 'export XDG_MUSIC_DIR'          "\"${XDG_MUSIC_DIR}\""
 set_config_value "${HOME}/.profile" 'export XDG_PICTURES_DIR'       "\"${XDG_PICTURES_DIR}\""
 set_config_value "${HOME}/.profile" 'export XDG_PROJECTS_DIR'       "\"${XDG_PROJECTS_DIR}\""
-set_config_value "${HOME}/.profile" 'export XDG_PUBLICSHARE_DIR'    "\"${XDG_PUBLIC_DIR}\""
+set_config_value "${HOME}/.profile" 'export XDG_PUBLICSHARE_DIR'    "\"${XDG_PUBLICSHARE_DIR}\""
 set_config_value "${HOME}/.profile" 'export XDG_TEMPLATES_DIR'      "\"${XDG_TEMPLATES_DIR}\""
 set_config_value "${HOME}/.profile" 'export XDG_VIDEOS_DIR'         "\"${XDG_VIDEOS_DIR}\""
 
