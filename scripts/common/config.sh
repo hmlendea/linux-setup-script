@@ -411,7 +411,7 @@ has_gsettings_session() {
 call_gsettings() {
     (! has_gsettings_session) && return
 
-    if [ -z "${SSH_CLIENT}" ] && [ -z "${SSH_TTY}" ]; then
+    if [ -z "${SSH_CLIENT:-}" ] && [ -z "${SSH_TTY:-}" ]; then
         gsettings "${@}"
     else
         DISPLAY=:0 gsettings "${@}"
