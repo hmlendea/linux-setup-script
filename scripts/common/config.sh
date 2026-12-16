@@ -403,9 +403,9 @@ set_pulseaudio_module_option() {
 }
 
 has_gsettings_session() {
-    [ -n "${DBUS_SESSION_BUS_ADDRESS}" ] \
-    && [ "${DBUS_SESSION_BUS_ADDRESS}" != autolaunch:* ] \
-    && [ -d "${XDG_RUNTIME_DIR}" ]
+    [[ -n "${DBUS_SESSION_BUS_ADDRESS}" ]]  && \
+    [[ "${DBUS_SESSION_BUS_ADDRESS}" != autolaunch:* ]] && \
+    [[ -d "${XDG_RUNTIME_DIR}" ]]
 }
 
 call_gsettings() {

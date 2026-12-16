@@ -672,7 +672,7 @@ uninstall_package() {
 }
 
 uninstall_native_package() {
-    for PACKAGE_NAME in "$*"; do
+    for PACKAGE_NAME in "$@"; do
         is_native_package_installed "${PACKAGE_NAME}" || return
         is_native_package_required "${PACKAGE_NAME}" && return
 
@@ -692,7 +692,7 @@ uninstall_native_package() {
 uninstall_android_package() {
     [ "${DISTRO_FAMILY}" != 'Android' ] && return
 
-    for PACKAGE_NAME in "$*"; do
+    for PACKAGE_NAME in "$@"; do
         is_android_package_installed "${PACKAGE_NAME}" || return
 
         printf '%b\n' " >>> Uninstalling Android package: \e[0;33m${PACKAGE_NAME}\e[0m..."
