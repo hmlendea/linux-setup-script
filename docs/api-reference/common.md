@@ -62,12 +62,19 @@ run_script_as_su "/path/to/script.sh"
 HAS_SU_PRIVILEGES='false'
 sudo -n true 2>/dev/null && HAS_SU_PRIVILEGES='true'
 su -c 'true' 2>/dev/null && HAS_SU_PRIVILEGES='true'
-[ "${UID}" = '0' ] && HAS_SU_PRIVILEGES='true'
+[ "${CURRENT_UID}" = '0' ] && HAS_SU_PRIVILEGES='true'
 ```
 
 **Values:**
 - `true` - Can escalate to root
 - `false` - Cannot escalate to root
+
+### CURRENT_UID
+
+Resolved once in `scripts/common/common.sh` as `${CURRENT_UID:=$(id -u)}`.
+Bash's `${UID}` is unset under `dash` and busybox `sh`, which would
+abort every root check under `set -u`, so libraries test
+`${CURRENT_UID}` instead.
 
 ## Logging
 

@@ -1,7 +1,12 @@
 #!/bin/sh
 
+# ${UID} exists only in bash; dash and busybox sh leave it unset and
+# entry scripts run under `set -u`. Resolve the current user ID once,
+# portably, for every root check in the sourced libraries.
+: "${CURRENT_UID:=$(id -u)}"
+
 run_as_su() {
-    if [ "${UID}" -eq 0 ]; then
+    if [ "${CURRENT_UID}" -eq 0 ]; then
         "${@}"
     elif ${HAS_SU_PRIVILEGES}; then
         if [ "${DISTRO_FAMILY}" = 'Android' ]; then

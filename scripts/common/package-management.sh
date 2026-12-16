@@ -8,7 +8,7 @@ LOCAL_GS_EXTENSIONS_DIR="${XDG_DATA_HOME}/gnome-shell/extensions"
 
 call_package_manager() {
     if [ "${DISTRO_FAMILY}" = "Arch" ]; then
-        if [ "${UID}" != '0' ]; then
+        if [ "${CURRENT_UID}" != '0' ]; then
             if [ -f "${ROOT_USR_BIN}/paru" ]; then
                 LANG=C LC_TIME='' paru ${*} --noconfirm --noprovides --noredownload --norebuild --sudoloop
 		    elif [ -f "${ROOT_USR_BIN}/yay" ]; then
@@ -152,7 +152,7 @@ is_package_installed() {
     local PACKAGE="${1}"
 
     if [ "${OS}" = 'Android' ]; then
-        is_android_pacakge_installed "${PACKAGE}" && return 0
+        is_android_package_installed "${PACKAGE}" && return 0
     elif [ "${OS}" = 'Linux' ]; then
         is_native_package_installed "${PACKAGE}" && return 0
         is_flatpak_installed "${PACKAGE}" && return 0

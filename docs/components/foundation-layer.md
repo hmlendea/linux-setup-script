@@ -172,6 +172,7 @@ properties used for conditional configuration.
 | `IS_GAMING_DEVICE` | boolean | Steam, games, GPU heuristic |
 | `IS_GENERAL_PURPOSE_DEVICE` | boolean | `!DEV && !GAMING` |
 | `HAS_SU_PRIVILEGES` | boolean | Passwordless sudo or su available |
+| `CURRENT_UID` | integer | `id -u`; portable replacement for bash-only `${UID}` |
 
 ### Derived Booleans (in `configure-system.sh`)
 
@@ -543,10 +544,10 @@ function does_file_exist() {
 
 ```bash
 function run_as_su() {
-    if [ "${UID}" -eq 0 ]; then
+    if [ "${CURRENT_UID}" -eq 0 ]; then
         "${@}"                    # Already root: execute directly
     elif ${HAS_SU_PRIVILEGES}; then
-        if [[ "${DISTRO_FAMILY}" == "Android" ]]; then
+        if [ "${DISTRO_FAMILY}" = "Android" ]; then
             su -c ${*}            # Termux: use su
         else
             sudo "${@}"           # Standard Linux: use sudo

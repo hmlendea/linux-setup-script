@@ -13,7 +13,7 @@ get_screen_width() {
         return
     fi
 
-    if [ "${UID}" -eq 0 ]; then
+    if [ "${CURRENT_UID}" -eq 0 ]; then
         echo 0
         return
     fi
@@ -71,7 +71,7 @@ get_screen_height() {
         return
     fi
 
-    if [ "${UID}" -eq 0 ]; then
+    if [ "${CURRENT_UID}" -eq 0 ]; then
         echo 0
         return
     fi
@@ -920,6 +920,6 @@ else
     HAS_SU_PRIVILEGES=false
 fi
 
-if [ "${UID}" -eq 0 ]; then
+if [ "${CURRENT_UID}" -eq 0 ]; then
     HAS_SU_PRIVILEGES=true
 fi

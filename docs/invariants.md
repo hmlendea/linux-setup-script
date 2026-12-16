@@ -205,7 +205,7 @@ grep -r "envsubst\|sed.*\${" scripts/ --include="*.sh"
 ### 1. Error Propagation
 - Functions return non-zero on failure
 - Errors bubble up unless explicitly handled
-- `set -eu` in all entry scripts; `run.sh` uses `set -u` (no `-e`, for failure isolation); libraries in `scripts/common/` apply no strict mode. All scripts use `#!/bin/sh` with no Bash-specific constructs (`[[ ]]`, `source`, `function`, `echo -e`, herestrings, process substitution, arrays, `pipefail`, `BASH_SOURCE`); `printf '%b\n'` replaces `echo -e`, `.` replaces `source`, `case`/`grep` replace `[[ =~ ]]` and pattern tests
+- `set -eu` in all entry scripts; `run.sh` uses `set -u` (no `-e`, for failure isolation); libraries in `scripts/common/` apply no strict mode. All scripts use `#!/bin/sh` with no Bash-specific constructs (`[[ ]]`, `source`, `function`, `echo -e`, herestrings, process substitution, arrays, `pipefail`, `BASH_SOURCE`, `${UID}`, `${*:n}`/`${@:n}`); `printf '%b\n'` replaces `echo -e`, `.` replaces `source`, `case`/`grep` replace `[[ =~ ]]` and pattern tests, `${CURRENT_UID}` (from `id -u`) replaces `${UID}`, and `shift` plus `${*}` replaces `${*:n}`
 
 ### 2. Error Context
 - Error messages include script, function, line

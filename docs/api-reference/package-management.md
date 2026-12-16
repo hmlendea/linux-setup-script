@@ -9,7 +9,7 @@ This document provides API reference for package management operations in the li
 ```bash
 function call_package_manager() {
     if [ "${DISTRO_FAMILY}" = "Arch" ]; then
-        if [ "${UID}" != '0' ]; then
+        if [ "${CURRENT_UID}" != '0' ]; then
             if [ -f "${ROOT_USR_BIN}/paru" ]; then
                 LANG=C LC_TIME='' paru ${*} --noconfirm --noprovides --noredownload --norebuild --sudoloop
             elif [ -f "${ROOT_USR_BIN}/yay" ]; then

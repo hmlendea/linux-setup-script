@@ -35,9 +35,9 @@ get_config_value() {
 
     FILE_CONTENT=$(read_file "${FILE_PATH}")
 
-    printf '%s\n' "${FILE_CONTENT}" | grep "^${KEY}\s*${SEPARATOR}" | sed \
+    printf '%s\n' "${FILE_CONTENT}" | grep "^${KEY}[[:space:]]*${SEPARATOR}" | sed \
         -e 's/^[^'"${SEPARATOR}"']*'"${SEPARATOR}"'//g' \
-        -e 's/^\\s*//g' -e 's/\\s*$//g'
+        -e 's/^[[:space:]]*//g' -e 's/[[:space:]]*$//g'
 }
 
 set_config_value() {
@@ -403,9 +403,16 @@ set_pulseaudio_module_option() {
 }
 
 has_gsettings_session() {
-    [[ -n "${DBUS_SESSION_BUS_ADDRESS}" ]]  && \
-    [[ "${DBUS_SESSION_BUS_ADDRESS}" != autolaunch:* ]] && \
-    [[ -d "${XDG_RUNTIME_DIR}" ]]
+    [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || return 1
+    [ -d "${XDG_RUNTIME_DIR:-}" ] || return 1
+
+    case ${DBUS_SESSION_BUS_ADDRESS:-} in
+    autolaunch:*)
+        return 1
+        ;;
+    esac
+
+    return 0
 }
 
 call_gsettings() {
@@ -420,7 +427,7 @@ call_gsettings() {
 
 get_gsetting() {
     (! ${HAS_GUI}) && return
-    [ "${UID}" -eq 0 ] && return
+    [ "${CURRENT_UID}" -eq 0 ] && return
     (! has_gsettings_session) && return
     (! $(does_bin_exist "gsettings")) && return
 
@@ -452,7 +459,7 @@ set_gsettings() {
 
 set_gsetting() {
     (! ${HAS_GUI}) && return
-    [ "${UID}" -eq 0 ] && return
+    [ "${CURRENT_UID}" -eq 0 ] && return
     (! has_gsettings_session) && return
     (! does_bin_exist "gsettings") && return
 
@@ -707,7 +714,9 @@ set_launcher_entry_for_locales() {
 set_launcher_entry_english() {
     local FILE="${1}"
     local KEY="${2}"
-    local VAL="${*:3}"
+
+    shift 2
+    local VAL="${*}"
 
     set_launcher_entry_for_locales "${FILE}" "${KEY}" "${VAL}" \
         en_AU en_CA en_GB en_NZ en_US en_ZA
@@ -716,7 +725,9 @@ set_launcher_entry_english() {
 set_launcher_entry_romanian() {
     local FILE="${1}"
     local KEY="${2}"
-    local VAL="${*:3}"
+
+    shift 2
+    local VAL="${*}"
 
     set_launcher_entry_for_locales "${FILE}" "${KEY}" "${VAL}" \
         ro_RO ro_MD
@@ -724,7 +735,9 @@ set_launcher_entry_romanian() {
 set_launcher_entry_spanish() {
     local FILE="${1}"
     local KEY="${2}"
-    local VAL="${*:3}"
+
+    shift 2
+    local VAL="${*}"
 
     set_launcher_entry_for_locales "${FILE}" "${KEY}" "${VAL}" \
         es_AR es_CL es_ES es_MX
