@@ -11,7 +11,11 @@ update_file_if_binary_exists() {
     local SOURCE_FILE_PATH="${2}"
     local TARGET_FILE_PATH="${3}"
 
-    does_bin_exist "${BINARY_NAME}" && update_file_if_distinct "${SOURCE_FILE_PATH}" "${TARGET_FILE_PATH}"
+    if does_bin_exist "${BINARY_NAME}"; then
+        update_file_if_distinct "${SOURCE_FILE_PATH}" "${TARGET_FILE_PATH}"
+    fi
+
+    return 0
 }
 
 # .profile

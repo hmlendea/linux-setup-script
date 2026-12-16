@@ -37,7 +37,7 @@ get_config_value() {
 
     printf '%s\n' "${FILE_CONTENT}" | grep "^${KEY}\s*${SEPARATOR}" | sed \
         -e 's/^[^'"${SEPARATOR}"']*'"${SEPARATOR}"'//g' \
-        -e 's/^\s*//g' -e 's/\s*$//g'
+        -e 's/^\\s*//g' -e 's/\\s*$//g'
 }
 
 set_config_value() {
@@ -106,7 +106,7 @@ set_ini_config_value() {
 
     FILE_CONTENT=$(read_file "${FILE_PATH}")
 
-    CURRENT_VALUE=$(get_config_value --separator "${SEPARATOR}" "${FILE_PATH}" "${KEY}")
+    CURRENT_VALUE=$(get_config_value --separator "${SEPARATOR}" "${FILE_PATH}" "${KEY}" || true)
 
     if [ "${CURRENT_VALUE}" = "${VALUE}" ]; then
         return
@@ -117,7 +117,7 @@ set_ini_config_value() {
         fi
     fi
 
-    SECTIONS_COUNT=$(printf '%s\n' "${FILE_CONTENT}" | grep -c "^\[")
+    SECTIONS_COUNT=$(printf '%s\n' "${FILE_CONTENT}" | grep -c "^\\[" || true)
 
     if printf '%s\n' "${FILE_CONTENT}" | grep -q "^${KEY}\s*${SEPARATOR}.*$"; then
         if [ -w "${FILE_PATH}" ]; then
