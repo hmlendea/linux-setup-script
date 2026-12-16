@@ -106,19 +106,19 @@ fi
 ### Development - Runtimes & SDKs ###
 #####################################
 if ${IS_DEVELOPMENT_DEVICE}; then
+    install_native_package 'dotnet-sdk-10.0'
+
     if [ "${DISTRO_FAMILY}" = 'Arch' ]; then
-        install_native_package 'dotnet-sdk'
         install_native_package 'python'
 
         if [ "${ARCH_FAMILY}" = 'x86' ]; then
-            install_native_package 'dotnet-runtime'
-            install_native_package 'aspnet-runtime'
+            install_native_package 'dotnet-runtime-10.0'
+            install_native_package 'aspnet-runtime-10.0'
         elif [ "${ARCH_FAMILY}" = 'arm' ]; then
-            install_native_package 'dotnet-runtime-bin'
-            install_native_package 'aspnet-runtime-bin'
+            install_native_package 'dotnet-runtime-bin-10.0'
+            install_native_package 'aspnet-runtime-bin-10.0'
         fi
     else
-        install_native_package 'dotnet-sdk-10.0'
         install_native_package 'python3'
     fi
 
