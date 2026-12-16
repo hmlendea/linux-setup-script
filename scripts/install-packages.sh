@@ -601,7 +601,7 @@ elif [ "${OS}" = 'Linux' ] && ${HAS_GUI}; then
         install_native_package 'pcmanfm'
     fi
 
-    if ${IS_POWERFUL_PC}; then
+    if ${POWERFUL_PC}; then
         install_native_package_dependency 'webp-pixbuf-loader'
     fi
 fi
