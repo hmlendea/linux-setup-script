@@ -118,8 +118,8 @@ configure_xdg_directory() {
 
     does_file_exist "${XDG_CONFIG_HOME:-}/user-dirs.dirs" && XDG_DIR_PATH=$(cat "${XDG_CONFIG_HOME:-}/user-dirs.dirs" | grep "${XDG_VARIABLE_NAME}" | awk -F'=' '{print $2}')
 
-    while [ -z "${XDG_DIR_PATH}" ] && [ -n "${1}" ]; do
-        [ -e "${1}" ] && XDG_DIR_PATH="${1}"
+    while [ -z "${XDG_DIR_PATH}" ] && [ -n "${1:-}" ]; do
+        [ -e "${1:-}" ] && XDG_DIR_PATH="${1:-}"
         shift
     done
 
