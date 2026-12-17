@@ -117,6 +117,7 @@ if ${IS_DEVELOPMENT_DEVICE}; then
         elif [ "${ARCH_FAMILY}" = 'arm' ]; then
             install_native_package 'dotnet-runtime-bin-10.0'
             install_native_package 'aspnet-runtime-bin-10.0'
+            install_native_package_dependency 'aspnet-targeting-pack-10.0'
         fi
     else
         install_native_package 'python3'
