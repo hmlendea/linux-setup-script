@@ -253,7 +253,7 @@ get_soc_name() {
     fi
 
     if [ -z "${SOC_MODEL:-}" ] \
-    && [ -f "${ROOT_SYS_PCI_DEVICES}" ] \
+    && [ -e "${ROOT_SYS_BUS_PCI_DEVICES:-${ROOT_SYS}/bus/pci/devices}" ] \
     && does_bin_exist 'lspci'; then
         if lspci | grep -q "\sPCI bridge:.*BCM[0-9]\+\s"; then
             SOC_MODEL=$(lspci | \
@@ -333,7 +333,7 @@ get_cpu_model() {
     fi
 
     if [ -z "${MODEL}" ] \
-    && [ -f "${ROOT_SYS_PCI_DEVICES}" ] \
+    && [ -e "${ROOT_SYS_BUS_PCI_DEVICES:-${ROOT_SYS}/bus/pci/devices}" ] \
     && does_bin_exist 'lspci'; then
         if lspci | grep -q "\sPCI bridge:.*BCM[0-9]\+\s"; then
             MODEL=$(lspci | \
@@ -406,7 +406,7 @@ get_cpu_family() {
     fi
 
     if [ -z "${VENDOR}" ] \
-    && [ -f "${ROOT_SYS_PCI_DEVICES}" ] \
+    && [ -e "${ROOT_SYS_BUS_PCI_DEVICES:-${ROOT_SYS}/bus/pci/devices}" ] \
     && does_bin_exist 'lspci'; then
         CPU_LINE=$(lspci | grep "\sPCI bridge:" | head -n 1)
         VENDOR="$(get_cpu_vendor_from_line ${CPU_LINE})"
