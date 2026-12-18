@@ -59,7 +59,7 @@ add_apt_repository_manual() {
     local REPO_NAME="${1}"
     local REPO_LINE="${2}"
     local KEY_URL="${3}"
-    local KEYRING_PATH="${4}"
+    local KEYRING_PATH="${4:-}"
     local LIST_FILE="/etc/apt/sources.list.d/${REPO_NAME}.list"
 
     [ -z "${KEYRING_PATH}" ] \

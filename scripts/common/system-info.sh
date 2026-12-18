@@ -168,7 +168,7 @@ get_arch() {
 get_arch_family() {
     local ARCH=""
 
-    if [ -n "${1}" ]; then
+    if [ "$#" -gt 0 ] && [ -n "${1}" ]; then
         ARCH="${1}"
     else
         ARCH="$(get_arch)"
