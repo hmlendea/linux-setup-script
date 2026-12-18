@@ -214,7 +214,9 @@ remove_dir_if_empty() {
 
     local DIR_CONTENTS=$(ls -A "${PATH_TO_REMOVE}")
 
-    [ -z "${DIR_CONTENTS}" ] && remove "${PATH_TO_REMOVE}"
+    if [ -z "${DIR_CONTENTS}" ]; then
+        remove "${PATH_TO_REMOVE}"
+    fi
 }
 
 remove_empty_subdirectories() {
