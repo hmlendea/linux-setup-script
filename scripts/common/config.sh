@@ -206,7 +206,7 @@ set_firefox_config() {
     local PREFS_FILE="${PROFILE_PATH}/prefs.js"
     local INVALID_PREFS_FILE="${PROFILE_PATH}/Invalidprefs.js"
 
-    create_file "${FILE_PATH}"
+    create_file "${PREFS_FILE}"
 
     local VALUE=$(echo "${VALUE_RAW}" | sed -e 's/^\s*//g' -e 's/\s*$//g')
 
@@ -335,7 +335,7 @@ set_modprobe_option() {
     local ACTION="options"
     local MODULE="${1}"
     local KEY="${2}"
-    local VALUE="${3}"
+    local VALUE="${3-}"
 
     local FILE_CONTENT=$(cat "${FILE}")
 

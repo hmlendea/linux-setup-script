@@ -753,6 +753,7 @@ fi
 #################
 if ! ${POWERFUL_PC}; then
     for MSBUILD_RSP_CONFIG_FILE in "${ROOT_USR_SHARE}/dotnet/sdk/"*'/MSBuild.rsp'; do
+        [ -f "${MSBUILD_RSP_CONFIG_FILE}" ] || continue
         echo '-m:2' > "${MSBUILD_RSP_CONFIG_FILE}"
     done
 fi
@@ -1177,12 +1178,12 @@ fi
 ##############################
 if does_bin_exist 'gnome-shell'; then
     # Blur my Shell
-    is_gnome_shell_extension_installed 'blur-my-shell' && \
+    if is_gnome_shell_extension_installed 'blur-my-shell'; then
         BMS_SCHEMA='org.gnome.shell.extensions.blur-my-shell'
-
         set_gsetting "${BMS_SCHEMA}.dash-to-dock" blur false
         set_gsetting "${BMS_SCHEMA}.panel" blur true
         set_gsetting "${BMS_SCHEMA}.panel" unblur-dynamically true
+    fi
 
     # Just Perfection
     is_gnome_shell_extension_installed 'just-perfection' && \
