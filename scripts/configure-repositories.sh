@@ -174,6 +174,12 @@ elif [ "${DISTRO}" = 'Raspberry Pi OS' ]; then
         'deb [arch=$ARCH signed-by=$KEYRING] https://download.docker.com/linux/debian $CODENAME stable' \
         'https://download.docker.com/linux/debian/gpg'
 
+    add_repository \
+        'adoptium' \
+        'deb https://packages.adoptium.net/artifactory/deb trixie main' \
+        'https://packages.adoptium.net/artifactory/api/gpg/key/public' \
+        '/etc/apt/trusted.gpg.d/adoptium.gpg'
+
     if ${IS_GAMING_DEVICE}; then
         add_repository \
             'prismlauncher' \

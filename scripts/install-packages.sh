@@ -125,6 +125,7 @@ if ${IS_DEVELOPMENT_DEVICE}; then
 
     #install_native_package 'python2'
     #install_native_package 'mono'
+    #[ "${DISTRO}" = 'Raspberry Pi OS' ] && install_native_package 'temurin-17-jdk'
     #install_native_package 'jre-openjdk-headless'
 fi
 
