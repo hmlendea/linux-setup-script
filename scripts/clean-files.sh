@@ -428,7 +428,7 @@ remove_logs_in_dirs "${HOME_VAR_APP}/org.telegram.desktop/data/TelegramDesktop"
 ! does_bin_exist 'pcmanfm' && remove "${XDG_CONFIG_HOME}/pcmanfm"
 ! does_bin_exist 'pcmanfm-qt' && remove "${XDG_CONFIG_HOME}/pcmanfm-qt"
 
-[ ! -f "${USR_LIB}/nautilus/extensions-4/libnautilus-python.so" ] && remove \
+[ ! -f "${ROOT_USR_LIB}/nautilus/extensions-4/libnautilus-python.so" ] && remove \
     "${XDG_DATA_HOME}/nautilus-python"
 
 #############
