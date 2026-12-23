@@ -491,6 +491,7 @@ fi
 
 # Firefox
 FIREFOX_PROFILES_INI_FILE="${HOME_MOZILLA}/firefox/profiles.ini"
+FIREFOX_PROFILE_ID=""
 [ -f "${FIREFOX_PROFILES_INI_FILE}" ] && FIREFOX_PROFILE_ID=$(grep "^Path=" "${FIREFOX_PROFILES_INI_FILE}" | awk -F= '{print $2}' | head -n 1)
 
 if ! does_bin_exist 'firefox' \
@@ -583,7 +584,7 @@ remove "${XDG_CONFIG_HOME}/menus/applications-merged/"wine-*.menu
 remove "${XDG_DATA_HOME}/applications/wine"
 remove "${XDG_DATA_HOME}/applications/wine-"*
 
-[ "${NPM_CONFIG_USERCONFIG}" != "${HOME}/.npmrc" ] && remove "${HOME}/.npmrc"
+[ "${NPM_CONFIG_USERCONFIG:-}" != "${HOME}/.npmrc" ] && remove "${HOME}/.npmrc"
 [ -f "${XDG_DATA_HOME}/wget/hosts" ] && remove "${HOME}/.wget-hsts"
 [ -f "${HOME}/.bash_logout" ] && [ -z "$(grep -v '^\s*#.*$' ${HOME}/.bash_logout)" ] && remove "${HOME}/.bash_logout"
 
@@ -607,7 +608,7 @@ remove "${XDG_DATA_HOME}/applications/wine-"*
 [ -f "${XDG_DATA_HOME}/bash/variables" ]        && remove "${HOME}/.shell_vars"
 [ -f "${XDG_DATA_HOME}/readline/inputrc" ]      && remove "${HOME}/.inputrc"
 [ -f "${XDG_DATA_HOME}/wget/hosts" ]            && remove "${HOME}/.wget-hsts"
-[ -f "${XDG_RUNTIME_DIR}/Xauthority" ]          && remove "${HOME}/.Xauthority"
+[ -f "${XDG_RUNTIME_DIR:-}/Xauthority" ]        && remove "${HOME}/.Xauthority"
 
 # GNOME Extensions
 ! is_gnome_shell_extension_installed "tiling-assistant" && remove "${XDG_CONFIG_HOME}/tiling-assistant"
@@ -649,7 +650,7 @@ does_bin_exist "steam" && remove \
 ! is_steam_app_installed "322330" && remove \
     "${HOME}/.klei/DoNotStarveTogether" \
     "${HOME}/.klei/DoNotStarveTogetherBetaBranch"
-! is_steam_app_installed "356040" && remove "${STEAM_CONFIG}/unity3d/Team17/Sheltered"
+! is_steam_app_installed "356040" && remove "${XDG_CONFIG_HOME}/unity3d/Team17/Sheltered"
 ! is_steam_app_installed "370360" && remove \
     "${XDG_CONFIG_HOME}/unity3d/Zachtronics/TIS-100" \
     "${XDG_DATA_HOME}/TIS-100"
@@ -665,7 +666,7 @@ does_bin_exist "steam" && remove \
 ! is_steam_app_installed "736260" && remove "${XDG_DATA_HOME}/Baba_Is_You"
 ! is_steam_app_installed "1169040" && remove "${XDG_CONFIG_HOME}/Necesse"
 
-for STEAM_LIBRARY_PATH in ${STEAM_LIBRARY_PATHS}; do
+for STEAM_LIBRARY_PATH in ${STEAM_LIBRARY_PATHS:-}; do
     remove \
         "${STEAM_LIBRARY_PATH}/common/"*"/licenses"
 
